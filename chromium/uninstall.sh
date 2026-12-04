@@ -1,54 +1,47 @@
 #!/usr/bin/env bash
+# uninstall.sh - remove the bookmark-organizer CLI. Backups next to your
+# browser's Bookmarks file are never touched.
+
 set -euo pipefail
 
-APP_NAME="bookmark-organizer"
-INSTALL_DIR="${HOME}/.local/share/digg/bookmark-organizer"
-BIN_DIR="${HOME}/.local/bin"
-CLI_BIN="${BIN_DIR}/${APP_NAME}"
-CONFIG_DIR="${HOME}/.config/digg/bookmark-organizer"
-CACHE_DIR="${HOME}/.cache/digg/bookmark-organizer"
-UV_TOOL_DIR="${HOME}/.local/share/digg/bookmark-organizer/tool"
+CLI_NAME="bookmark-organizer"
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
+XDG_CACHE_HOME="${XDG_CACHE_HOME:-${HOME}/.cache}"
+XDG_DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
+INSTALL_DIR="${XDG_DATA_HOME}/digg/${CLI_NAME}"
+CONFIG_DIR="${XDG_CONFIG_HOME}/digg/${CLI_NAME}"
+CACHE_DIR="${XDG_CACHE_HOME}/digg/${CLI_NAME}"
+CLI_BIN="${HOME}/.local/bin/${CLI_NAME}"
 
-echo "Uninstalling ${APP_NAME}..."
+echo "Uninstalling ${CLI_NAME}..."
 
-echo "==> Removing CLI tool..."
-uv tool uninstall "${APP_NAME}" 2>/dev/null || true
-
-if [ -f "${CLI_BIN}" ]; then
-    echo "==> Removing wrapper script..."
-    rm -f "${CLI_BIN}"
+if command -v uv >/dev/null 2>&1; then
+    uv tool uninstall "${CLI_NAME}" >/dev/null 2>&1 || true
 fi
+rm -f "${CLI_BIN}"
 
 if [ -d "${INSTALL_DIR}" ]; then
-    echo "==> Removing installation directory ${INSTALL_DIR}..."
+    echo "==> Removing ${INSTALL_DIR}"
     rm -rf "${INSTALL_DIR}"
-else
-    echo "Installation directory not found at ${INSTALL_DIR}. Skipping."
+fi
+
+if [ -d "${CACHE_DIR}" ]; then
+    echo "==> Removing ${CACHE_DIR}"
+    rm -rf "${CACHE_DIR}"
 fi
 
 if [ -d "${CONFIG_DIR}" ]; then
     if [ -t 0 ]; then
-        read -p "Remove config directory ${CONFIG_DIR}? [y/N] " -n 1 -r
-        echo
-        if [[ $REPLY =~ ^[Yy]$ ]]; then
+        read -r -p "Remove config directory ${CONFIG_DIR}? [y/N] " reply
+        if [[ "${reply}" =~ ^[Yy]$ ]]; then
             rm -rf "${CONFIG_DIR}"
             echo "Config removed."
         else
             echo "Config kept at ${CONFIG_DIR}."
         fi
     else
-        echo "Config directory exists at ${CONFIG_DIR}. Remove manually if desired."
+        echo "Config kept at ${CONFIG_DIR}. Remove it manually if you want."
     fi
-fi
-
-if [ -d "${CACHE_DIR}" ]; then
-    echo "==> Removing cache directory ${CACHE_DIR}..."
-    rm -rf "${CACHE_DIR}"
-fi
-
-if [ -d "${UV_TOOL_DIR}" ]; then
-    echo "==> Removing uv tool directory ${UV_TOOL_DIR}..."
-    rm -rf "${UV_TOOL_DIR}"
 fi
 
 echo "Uninstall complete."

@@ -1,13 +1,10 @@
 # bookmark-organizer
 
-Multi-platform bookmark organization tools for Brave/Chrome, LinkedIn, X, and other platforms.
+Tools for organizing bookmarks.
 
 ## Structure
 
-- `chromium/` - CLI tool for detecting and cleaning up duplicate bookmarks in Brave and Chrome browsers
-- `linkedin/` - LinkedIn bookmark organizer (coming soon)
-- `x/` - X (Twitter) bookmark organizer (coming soon)
+- `chromium/` — CLI that finds and cleans up duplicate bookmarks and folders in Brave, Chrome and Chromium. See [chromium/README.md](chromium/README.md).
+- `x/` — X (Twitter) bookmark organizer (planned).
 
-## Chromium (Brave/Chrome)
-
-See [chromium/README.md](chromium/README.md) for installation, usage, and documentation.
+Support for other browsers (Firefox, Safari, DuckDuckGo) and syncing between browsers is planned for a later release, once the Chromium tool is stable.

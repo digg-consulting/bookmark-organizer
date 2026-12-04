@@ -1,117 +1,101 @@
 #!/usr/bin/env bash
-# install.sh - Standalone installer for bookmark-organizer
-# Usage: curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/install.sh | bash
+# install.sh - install (or reinstall) the bookmark-organizer CLI.
+#
+#   curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/chromium/install.sh | bash
+#
+# Environment:
+#   BOOKMARK_ORGANIZER_REF     git branch or tag to install (default: main). Prefer a release tag.
+#   BOOKMARK_ORGANIZER_SHA256  expected SHA-256 of the downloaded tarball; install aborts on mismatch.
+#   BOOKMARK_ORGANIZER_SOURCE  install from this local checkout of chromium/ instead of downloading.
+#   FORCE_INSTALL=1            replace an existing installation without asking.
 
 set -euo pipefail
 
 REPO="digg-consulting/bookmark-organizer"
-BRANCH="main"
-INSTALL_PARENT="${HOME}/.local/share/digg"
-INSTALL_DIR="${INSTALL_PARENT}/bookmark-organizer"
-BIN_DIR="${HOME}/.local/bin"
+REF="${BOOKMARK_ORGANIZER_REF:-main}"
+CLI_NAME="bookmark-organizer"
 
-# XDG directories
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 XDG_CACHE_HOME="${XDG_CACHE_HOME:-${HOME}/.cache}"
 XDG_DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
-
-CONFIG_DIR="${XDG_CONFIG_HOME}/digg/bookmark-organizer"
-CACHE_DIR="${XDG_CACHE_HOME}/digg/bookmark-organizer"
-
-export XDG_CONFIG_HOME
-export XDG_CACHE_HOME
-export XDG_DATA_HOME
-export PATH="${HOME}/.local/bin:${PATH}"
-
-CLI_NAME="bookmark-organizer"
+INSTALL_DIR="${XDG_DATA_HOME}/digg/${CLI_NAME}"
+CONFIG_DIR="${XDG_CONFIG_HOME}/digg/${CLI_NAME}"
+CACHE_DIR="${XDG_CACHE_HOME}/digg/${CLI_NAME}"
+BIN_DIR="${HOME}/.local/bin"
 CLI_BIN="${BIN_DIR}/${CLI_NAME}"
+export PATH="${BIN_DIR}:${PATH}"
 
-echo "==> Installing bookmark-organizer..."
+die() { echo "Error: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "'$1' is required but not found in PATH."; }
+
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
+    else shasum -a 256 "$1" | awk '{print $1}'; fi
+}
+
+need uv
+
+echo "==> Installing ${CLI_NAME}"
 echo "    Install dir: ${INSTALL_DIR}"
-echo "    Config dir:  ${CONFIG_DIR}"
-echo "    Cache dir:   ${CACHE_DIR}"
 
-# Check for required tools
-for cmd in curl tar python3 uv; do
-    if ! command -v "$cmd" &>/dev/null; then
-        echo "Error: '$cmd' is required but not found in PATH." >&2
-        exit 1
+if [ -e "${INSTALL_DIR}" ] && [ "${FORCE_INSTALL:-0}" != "1" ]; then
+    if [ -t 0 ]; then
+        read -r -p "Existing installation found. Replace it? [y/N] " reply
+        [[ "${reply}" =~ ^[Yy]$ ]] || { echo "Installation cancelled."; exit 0; }
+    else
+        echo "    Existing installation found; replacing it (non-interactive)."
     fi
-done
-
-# Check for existing installation
-if [ -d "${INSTALL_DIR}" ] && [ -f "${INSTALL_DIR}/src/bookmark_organizer/cli.py" ]; then
-    echo "==> Existing installation found at ${INSTALL_DIR}"
-    if [ "${FORCE_INSTALL:-0}" != "1" ]; then
-        if [ -t 0 ]; then
-            read -p "Overwrite existing installation? [y/N] " -n 1 -r
-            echo
-            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-                echo "Installation cancelled. Existing installation left intact."
-                exit 0
-            fi
-        else
-            echo "Non-interactive mode detected. Proceeding with reinstall (remove ${INSTALL_DIR})."
-        fi
-    fi
-    echo "==> Removing old installation..."
-    rm -rf "${INSTALL_DIR}"
 fi
 
-# Download and extract the source tarball
-mkdir -p "${INSTALL_PARENT}"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/${CLI_NAME}.XXXXXX")"
+STAGE_DIR="${INSTALL_DIR}.new.$$"
+trap 'rm -rf "${WORK_DIR}" "${STAGE_DIR}"' EXIT
 
-TMP_TARBALL="$(mktemp /tmp/bookmark-organizer-XXXXXX.tar.gz)"
-echo "==> Downloading source tarball..."
-curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "${TMP_TARBALL}"
-
-echo "==> Extracting..."
-tar -xzf "${TMP_TARBALL}" -C "${INSTALL_PARENT}"
-rm -f "${TMP_TARBALL}"
-
-EXTRACTED_DIR="$(find "${INSTALL_PARENT}" -maxdepth 1 -type d -name "${REPO##*/}-*" | head -n 1)"
-if [ -z "$EXTRACTED_DIR" ] || [ ! -d "$EXTRACTED_DIR" ]; then
-    echo "Error: could not find extracted directory." >&2
-    exit 1
+if [ -n "${BOOKMARK_ORGANIZER_SOURCE:-}" ]; then
+    [ -f "${BOOKMARK_ORGANIZER_SOURCE}/pyproject.toml" ] || die "${BOOKMARK_ORGANIZER_SOURCE} is not the chromium/ project folder."
+    echo "==> Using local source ${BOOKMARK_ORGANIZER_SOURCE}"
+    SOURCE_DIR="${BOOKMARK_ORGANIZER_SOURCE}"
+else
+    need curl
+    need tar
+    TARBALL="${WORK_DIR}/source.tar.gz"
+    echo "==> Downloading ${REPO}@${REF}"
+    curl -fsSL "https://github.com/${REPO}/archive/${REF}.tar.gz" -o "${TARBALL}"
+    if [ -n "${BOOKMARK_ORGANIZER_SHA256:-}" ]; then
+        actual="$(sha256_of "${TARBALL}")"
+        [ "${actual}" = "${BOOKMARK_ORGANIZER_SHA256}" ] || die "checksum mismatch: expected ${BOOKMARK_ORGANIZER_SHA256}, got ${actual}"
+        echo "    SHA-256 verified."
+    else
+        echo "    Note: set BOOKMARK_ORGANIZER_SHA256 to verify the download."
+    fi
+    mkdir "${WORK_DIR}/src"
+    tar -xzf "${TARBALL}" -C "${WORK_DIR}/src" --strip-components=1
+    SOURCE_DIR="${WORK_DIR}/src/chromium"
+    [ -f "${SOURCE_DIR}/pyproject.toml" ] || die "downloaded archive has no chromium/pyproject.toml"
 fi
 
-mv "${EXTRACTED_DIR}" "${INSTALL_DIR}"
-
-# Create XDG directories
-mkdir -p "${CONFIG_DIR}"
-mkdir -p "${CACHE_DIR}"
-mkdir -p "${BIN_DIR}"
+# Stage the new copy next to the old one, then swap, so a failed copy never
+# leaves a half-installed directory.
+mkdir -p "$(dirname "${INSTALL_DIR}")" "${CONFIG_DIR}" "${CACHE_DIR}" "${BIN_DIR}"
+mkdir "${STAGE_DIR}"
+(cd "${SOURCE_DIR}" && tar --exclude=.venv --exclude=__pycache__ --exclude='.*_cache' -cf - .) | (cd "${STAGE_DIR}" && tar -xf -)
+rm -rf "${INSTALL_DIR}"
+mv "${STAGE_DIR}" "${INSTALL_DIR}"
 
 cd "${INSTALL_DIR}"
+echo "==> Installing pinned dependencies (uv sync --frozen)"
+uv sync --frozen --no-dev --quiet
 
-echo "==> Installing Python dependencies (uv sync)..."
-uv sync
-
-echo "==> Removing stale CLI tool artifacts..."
-rm -f "${CLI_BIN}"
-
-echo "==> Installing CLI on PATH (uv tool install)..."
-uv tool uninstall "${CLI_NAME}" 2>/dev/null || true
-uv tool install --force .
-if [[ ! -x "${CLI_BIN}" ]]; then
-    echo "Expected executable at ${CLI_BIN} after uv tool install" >&2
-    exit 1
-fi
-
-echo "==> Verifying CLI..."
-if ! "${CLI_BIN}" --help > /dev/null 2>&1; then
-    echo "Error: installed CLI failed to run; stale installation detected." >&2
-    exit 1
-fi
-
-echo "    ${CLI_BIN}"
+echo "==> Installing CLI on PATH (uv tool install)"
+uv tool uninstall "${CLI_NAME}" >/dev/null 2>&1 || true
+uv tool install --force --quiet .
+[ -x "${CLI_BIN}" ] || die "expected executable at ${CLI_BIN} after uv tool install"
+"${CLI_BIN}" --help >/dev/null 2>&1 || die "installed CLI failed to run"
 
 echo ""
-echo "==> Installation complete!"
+echo "==> Installed ${CLI_BIN}"
 echo ""
 echo "Next steps:"
-echo "  1. Restart your shell or run: source ~/.zshrc (or ~/.bashrc)"
-echo "  2. Run '${CLI_NAME} scan --browser brave' to scan for duplicates"
-echo "  3. Run '${CLI_NAME} scan --browser chrome' to scan Chrome bookmarks"
-echo ""
-echo "Documentation: https://github.com/${REPO}"
+echo "  - Make sure ${BIN_DIR} is on your PATH."
+echo "  - ${CLI_NAME} scan                  # report duplicates (read-only)"
+echo "  - ${CLI_NAME} clean --dry-run       # show what clean would change"
