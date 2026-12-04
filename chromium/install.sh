@@ -83,12 +83,12 @@ rm -rf "${INSTALL_DIR}"
 mv "${STAGE_DIR}" "${INSTALL_DIR}"
 
 cd "${INSTALL_DIR}"
-echo "==> Installing pinned dependencies (uv sync --frozen)"
-uv sync --frozen --no-dev --quiet
+echo "==> Pinning dependencies to uv.lock"
+uv export --frozen --no-dev --no-emit-project --no-hashes --quiet -o constraints.txt
 
 echo "==> Installing CLI on PATH (uv tool install)"
 uv tool uninstall "${CLI_NAME}" >/dev/null 2>&1 || true
-uv tool install --force --quiet .
+uv tool install --force --quiet --constraints constraints.txt .
 [ -x "${CLI_BIN}" ] || die "expected executable at ${CLI_BIN} after uv tool install"
 "${CLI_BIN}" --help >/dev/null 2>&1 || die "installed CLI failed to run"
 

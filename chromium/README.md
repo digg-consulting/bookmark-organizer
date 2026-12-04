@@ -17,7 +17,9 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
   | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<sha256> bash
 ```
 
-Dependencies are installed from the committed `uv.lock` (`uv sync --frozen`).
+Dependencies are pinned to the committed `uv.lock`.
+
+**New here? Read the [user guide](docs/user-guide.md)**: what gets installed and where, a safe first run, backups, updating and uninstalling.
 
 ## Update
 

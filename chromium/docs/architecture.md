@@ -19,6 +19,7 @@ chromium/
 │   ├── reporter.py    # Rich tables for duplicates and changes
 │   └── xdg.py         # XDG directories for the installer layout
 ├── tests/             # pytest suite (unit + CLI end-to-end + installer)
+├── docs/              # user-guide.md (install/use/update/uninstall), architecture.md
 ├── install.sh, update.sh, uninstall.sh
 ├── pyproject.toml, uv.lock
 └── plans/             # planning docs (completed plans in plans/archive/)
