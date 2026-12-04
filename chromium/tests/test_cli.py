@@ -34,6 +34,11 @@ def _sample() -> dict[str, Any]:
     )
 
 
+def _text(result: Any) -> str:
+    """CLI output with Rich's line wrapping undone, so a long path can't split a phrase."""
+    return " ".join(str(result.output).split())
+
+
 def _bar(path: Path) -> list[dict[str, Any]]:
     children: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))["roots"][
         "bookmark_bar"
@@ -64,9 +69,9 @@ def test_dry_run_lists_changes_and_writes_nothing(write_bookmarks_file: WriteFil
     before = path.read_text(encoding="utf-8")
     result = runner.invoke(app, ["clean", "--auto", "--dry-run", str(path)])
     assert result.exit_code == 0, result.output
-    assert "Planned changes" in result.output
-    assert "Merge folder" in result.output and "Remove link" in result.output
-    assert "X again" in result.output
+    assert "Planned changes" in _text(result)
+    assert "Merge folder" in _text(result) and "Remove link" in _text(result)
+    assert "X again" in _text(result)
     assert path.read_text(encoding="utf-8") == before
     assert list(path.parent.glob("*.bak")) == []
 
@@ -113,7 +118,7 @@ def test_refuses_to_write_while_browser_runs(
     monkeypatch.setattr("bookmark_organizer.cli.is_browser_running", lambda b: True)
     result = runner.invoke(app, ["clean", "--auto", str(path)])
     assert result.exit_code == 1
-    assert "Brave is running" in result.output
+    assert "Brave is running" in _text(result)
     assert path.read_text(encoding="utf-8") == before
 
     result = runner.invoke(app, ["clean", "--auto", "--allow-running", str(path)])
@@ -139,8 +144,8 @@ def test_scan_reports_checksum_and_duplicates(write_bookmarks_file: WriteFile) -
     path = write_bookmarks_file(_sample())
     result = runner.invoke(app, ["scan", str(path)])
     assert result.exit_code == 0, result.output
-    assert "Checksum verified" in result.output
-    assert "Duplicate Links" in result.output and "Duplicate Folders" in result.output
+    assert "Checksum verified" in _text(result)
+    assert "Duplicate Links" in _text(result) and "Duplicate Folders" in _text(result)
 
 
 def test_invalid_file_gives_clean_error(tmp_path: Path) -> None:
@@ -148,11 +153,11 @@ def test_invalid_file_gives_clean_error(tmp_path: Path) -> None:
     bad.write_text("{oops", encoding="utf-8")
     result = runner.invoke(app, ["scan", str(bad)])
     assert result.exit_code == 1
-    assert "not valid JSON" in result.output
+    assert "not valid JSON" in _text(result)
 
 
 def test_no_duplicates(write_bookmarks_file: WriteFile) -> None:
     path = write_bookmarks_file(make_bookmarks([url(4, "A", "https://a.com")]))
     result = runner.invoke(app, ["clean", "--auto", str(path)])
     assert result.exit_code == 0
-    assert "No duplicates found" in result.output
+    assert "No duplicates found" in _text(result)
