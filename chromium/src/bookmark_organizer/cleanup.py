@@ -1,0 +1,291 @@
+"""Interactive and automatic cleanup of duplicate bookmarks and folders.
+
+Rules that keep cleanup safe:
+
+* Folder cleanup never discards bookmarks unless the user explicitly chooses
+  "delete contents". Automatic mode always merges a duplicate folder's contents
+  into the folder it keeps.
+* Groups are re-checked before each decision, so items already merged or
+  removed by an earlier decision are skipped, and a folder is never merged into
+  its own subfolder.
+* Every change is recorded in a :class:`ChangeLog`, which is what ``--dry-run``
+  prints.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Literal
+
+from rich.console import Console
+from rich.prompt import Prompt
+
+from .dedup import drop_nested
+from .models import (
+    BookmarkNode,
+    DuplicateFolderGroup,
+    DuplicateLinkGroup,
+    FolderNode,
+    count_bookmarks,
+    is_attached,
+)
+from .writer import collect_empty_folders, merge_folders, remove_bookmark, remove_folder
+
+__all__ = [
+    "Change",
+    "ChangeLog",
+    "auto_cleanup_folders",
+    "auto_cleanup_links",
+    "interactive_cleanup_folders",
+    "interactive_cleanup_links",
+    "prompt_keep_choice",
+    "prompt_keep_folder",
+    "remove_empty_folders",
+]
+
+console = Console()
+
+ChangeAction = Literal["remove-link", "remove-folder", "merge-folder", "remove-empty-folder"]
+_LinkAction = Literal["keep", "delete", "all", "quit"]
+_FolderAction = Literal["keep", "delete", "merge", "quit"]
+
+
+@dataclass
+class Change:
+    action: ChangeAction
+    name: str
+    location: str
+    detail: str = ""
+
+
+@dataclass
+class ChangeLog:
+    changes: list[Change] = field(default_factory=list)
+    stopped: bool = False
+
+    def add(self, action: ChangeAction, name: str, location: str, detail: str = "") -> None:
+        self.changes.append(Change(action, name, location, detail))
+
+    def count(self, action: ChangeAction) -> int:
+        return sum(1 for c in self.changes if c.action == action)
+
+
+def _pick(label: str, count: int) -> int:
+    return int(Prompt.ask(label, choices=[str(i) for i in range(1, count + 1)]))
+
+
+def _list_items(items: Sequence[BookmarkNode | FolderNode]) -> None:
+    for idx, item in enumerate(items, 1):
+        console.print(f"  {idx}. {item.name} — {item.path}")
+
+
+# --- links ------------------------------------------------------------------
+
+
+def prompt_keep_choice(group: DuplicateLinkGroup) -> tuple[_LinkAction, int | None]:
+    console.print(f"\n[bold cyan]Link group:[/bold cyan] {group.normalized_url}")
+    _list_items(group.items)
+    console.print(
+        "  [bold]Actions:[/bold] [K]eep first  [S]elect keep  [D]elete one  "
+        "[A]ll (delete every copy)  [Q]uit"
+    )
+    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "a", "q"], default="k").lower()
+    if choice == "k":
+        return "keep", 1
+    if choice == "a":
+        return "all", None
+    if choice == "d":
+        console.print("Delete which (enter number):")
+        _list_items(group.items)
+        return "delete", _pick("Delete #", len(group.items))
+    if choice == "s":
+        console.print("Select which to keep (enter number):")
+        _list_items(group.items)
+        return "keep", _pick("Keep #", len(group.items))
+    return "quit", None
+
+
+def _remove_link(item: BookmarkNode, log: ChangeLog, deleted: list[BookmarkNode]) -> None:
+    location = item.path
+    remove_bookmark(item)
+    deleted.append(item)
+    log.add("remove-link", item.name, location, item.url)
+
+
+def interactive_cleanup_links(
+    groups: list[DuplicateLinkGroup], log: ChangeLog | None = None
+) -> tuple[list[BookmarkNode], list[BookmarkNode]]:
+    log = log if log is not None else ChangeLog()
+    kept: list[BookmarkNode] = []
+    deleted: list[BookmarkNode] = []
+    for group in groups:
+        items = [i for i in group.items if is_attached(i)]
+        if len(items) < 2:
+            continue
+        action, value = prompt_keep_choice(DuplicateLinkGroup(group.normalized_url, items))
+        if action == "quit":
+            log.stopped = True
+            console.print("[yellow]Skipped remaining groups.[/yellow]")
+            break
+        for idx, item in enumerate(items, 1):
+            remove = (
+                action == "all"
+                or (action == "keep" and idx != value)
+                or (action == "delete" and idx == value)
+            )
+            if remove:
+                _remove_link(item, log, deleted)
+            else:
+                kept.append(item)
+    return kept, deleted
+
+
+def auto_cleanup_links(
+    groups: list[DuplicateLinkGroup], log: ChangeLog | None = None
+) -> tuple[list[BookmarkNode], list[BookmarkNode]]:
+    """Keep the first copy of each link, remove the others."""
+    log = log if log is not None else ChangeLog()
+    kept: list[BookmarkNode] = []
+    deleted: list[BookmarkNode] = []
+    for group in groups:
+        items = [i for i in group.items if is_attached(i)]
+        if not items:
+            continue
+        kept.append(items[0])
+        for item in items[1:]:
+            _remove_link(item, log, deleted)
+    return kept, deleted
+
+
+# --- folders ----------------------------------------------------------------
+
+
+def prompt_keep_folder(group: DuplicateFolderGroup) -> tuple[_FolderAction, int | None]:
+    console.print(f"\n[bold cyan]Folder group:[/bold cyan] '{group.name}'")
+    _list_items(group.items)
+    console.print(
+        "  [bold]Actions:[/bold] [K]eep first  [S]elect keep  [D]elete one  "
+        "[M]erge all into one  [Q]uit"
+    )
+    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "m", "q"], default="k").lower()
+    if choice == "k":
+        return "keep", 1
+    if choice == "m":
+        console.print("Select which folder to keep (the others are merged into it):")
+        _list_items(group.items)
+        return "merge", _pick("Keep #", len(group.items))
+    if choice == "d":
+        console.print("Delete which (enter number):")
+        _list_items(group.items)
+        return "delete", _pick("Delete #", len(group.items))
+    if choice == "s":
+        console.print("Select which to keep (enter number):")
+        _list_items(group.items)
+        return "keep", _pick("Keep #", len(group.items))
+    return "quit", None
+
+
+def _ask_merge_contents(folder: FolderNode, keep: FolderNode) -> bool:
+    """Ask what to do with a non-empty folder being removed. True = merge."""
+    n = count_bookmarks(folder)
+    console.print(
+        f"[yellow]'{folder.full_path}' contains {n} bookmark(s) "
+        f"and {len(folder.children)} item(s) at its top level.[/yellow]"
+    )
+    console.print(f"  [M]erge them into '{keep.full_path}' (default)")
+    console.print("  [D]elete them with the folder")
+    return Prompt.ask("Choose action", choices=["m", "d"], default="m").lower() == "m"
+
+
+def _dispose_folder(
+    folder: FolderNode,
+    keep: FolderNode,
+    log: ChangeLog,
+    deleted: list[FolderNode],
+    *,
+    ask: bool,
+) -> None:
+    """Remove ``folder``; merge its contents into ``keep`` unless the user says delete."""
+    location = folder.path
+    n = count_bookmarks(folder)
+    merge = True
+    if folder.children and ask:
+        merge = _ask_merge_contents(folder, keep)
+    if folder.children and merge:
+        try:
+            merge_folders(folder, keep)
+        except ValueError as exc:
+            console.print(f"[yellow]Skipped: {exc}[/yellow]")
+            return
+        remove_folder(folder)
+        log.add("merge-folder", folder.name, location, f"{n} bookmark(s) merged into {keep.full_path}")
+    else:
+        remove_folder(folder)
+        detail = f"deleted with {n} bookmark(s)" if folder.children else "empty"
+        log.add("remove-folder", folder.name, location, detail)
+    deleted.append(folder)
+
+
+def _live_folders(group: DuplicateFolderGroup) -> list[FolderNode]:
+    return drop_nested([f for f in group.items if is_attached(f)])
+
+
+def interactive_cleanup_folders(
+    groups: list[DuplicateFolderGroup], log: ChangeLog | None = None
+) -> tuple[list[FolderNode], list[FolderNode]]:
+    log = log if log is not None else ChangeLog()
+    kept: list[FolderNode] = []
+    deleted: list[FolderNode] = []
+    for group in groups:
+        items = _live_folders(group)
+        if len(items) < 2:
+            continue
+        action, value = prompt_keep_folder(DuplicateFolderGroup(group.name, items))
+        if action == "quit":
+            log.stopped = True
+            console.print("[yellow]Skipped remaining groups.[/yellow]")
+            break
+        assert value is not None
+        chosen = items[value - 1]
+        if action == "delete":
+            keep = next(i for i in items if i is not chosen)
+            _dispose_folder(chosen, keep, log, deleted, ask=True)
+            kept.extend(i for i in items if i is not chosen)
+            continue
+        kept.append(chosen)
+        for item in items:
+            if item is not chosen:
+                _dispose_folder(item, chosen, log, deleted, ask=(action == "keep"))
+    return kept, deleted
+
+
+def auto_cleanup_folders(
+    groups: list[DuplicateFolderGroup], log: ChangeLog | None = None
+) -> tuple[list[FolderNode], list[FolderNode]]:
+    """Keep the first folder of each group and merge the others into it."""
+    log = log if log is not None else ChangeLog()
+    kept: list[FolderNode] = []
+    deleted: list[FolderNode] = []
+    for group in groups:
+        items = _live_folders(group)
+        if len(items) < 2:
+            continue
+        keep = items[0]
+        kept.append(keep)
+        for item in items[1:]:
+            _dispose_folder(item, keep, log, deleted, ask=False)
+    return kept, deleted
+
+
+def remove_empty_folders(root: FolderNode, log: ChangeLog | None = None) -> list[FolderNode]:
+    log = log if log is not None else ChangeLog()
+    removed: list[FolderNode] = []
+    while True:
+        empty = collect_empty_folders(root)
+        if not empty:
+            return removed
+        for folder in empty:
+            location = folder.path
+            remove_folder(folder)
+            removed.append(folder)
+            log.add("remove-empty-folder", folder.name, location)
