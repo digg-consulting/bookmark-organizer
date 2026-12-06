@@ -99,7 +99,7 @@ flowchart LR
 | `checksum.py` | Recomputes Chromium's bookmark checksum so the browser accepts the file without renumbering IDs |
 | `reporter.py` | Prints duplicate groups and the change table |
 
-Module-level detail: [chromium/docs/architecture.md](../chromium/docs/architecture.md). Runtime behaviour: [how-it-works.md](how-it-works.md).
+Module-level detail: [architecture.md](architecture.md). Runtime behaviour: [how-it-works.md](how-it-works.md).
 
 ## Design principles
 

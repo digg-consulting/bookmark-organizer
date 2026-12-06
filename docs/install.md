@@ -55,7 +55,7 @@ bookmark-organizer --help
 bookmark-organizer scan        # read-only; first line should say "Checksum verified"
 ```
 
-Then follow the [safe first run](../chromium/docs/user-guide.md#first-run-a-safe-walkthrough) in the user guide.
+Then follow the [safe first run](user-guide.md#first-run-a-safe-walkthrough) in the user guide.
 
 ## What the installer does
 

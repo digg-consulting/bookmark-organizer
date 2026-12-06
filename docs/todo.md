@@ -27,7 +27,7 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [ ] **T-103** Run the unit tests on macOS in CI (the supported platform), not only the install test; add a Python 3.10 / 3.13 matrix. Keep the Ubuntu job as a cheap portability check.
 - [ ] **T-105** Check running-browser detection against macOS helper processes (e.g. a browser that's quit but still has a helper running).
 - [ ] **T-106** Tidy `pyproject.toml`: drop the duplicate `[project.optional-dependencies] dev` (the `[dependency-groups]` one is what `uv` uses); fix the package docstring in `__init__.py` (mentions only Brave and Chrome).
-- [ ] **T-107** Decide whether `chromium/README.md` and `chromium/docs/user-guide.md` should both carry the full options table, or one links to the other.
+- [x] **T-107** One options table, in [user-guide.md](user-guide.md); `chromium/README.md` now just points to the root docs (2026-12-05).
 - [ ] **T-108** Add Edge / Vivaldi / Opera macOS paths and process names (F-110), with tests.
 
 ## Later: v0.3+ multi-browser and sync

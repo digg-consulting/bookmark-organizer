@@ -117,4 +117,4 @@ Cross-browser sync makes this stricter: **every browser involved must be closed*
 
 - [how-it-works.md](how-it-works.md): the full `clean` pipeline and other safety mechanisms
 - [design.md](design.md#design-principles): design principle 4, "Never fight the browser"
-- [User guide: first run](../chromium/docs/user-guide.md#first-run-a-safe-walkthrough)
+- [User guide: first run](user-guide.md#first-run-a-safe-walkthrough)
