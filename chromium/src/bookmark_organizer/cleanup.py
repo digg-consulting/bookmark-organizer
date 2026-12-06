@@ -28,7 +28,9 @@ from .models import (
     FolderNode,
     count_bookmarks,
     is_attached,
+    iter_bookmarks,
 )
+from .normalizer import normalize_url
 from .writer import collect_empty_folders, merge_folders, remove_bookmark, remove_folder
 
 __all__ = [
@@ -80,6 +82,38 @@ def _list_items(items: Sequence[BookmarkNode | FolderNode]) -> None:
         console.print(f"  {idx}. {item.name} — {item.path}")
 
 
+def _urls(folder: FolderNode) -> set[str]:
+    return {k for b in iter_bookmarks(folder) if (k := normalize_url(b.url))}
+
+
+def _list_folders(items: Sequence[FolderNode]) -> None:
+    """List folders with their bookmark count and how many are found only there."""
+    url_sets = [_urls(f) for f in items]
+    for idx, item in enumerate(items, 1):
+        others = set().union(*(u for j, u in enumerate(url_sets) if j != idx - 1))
+        n = count_bookmarks(item)
+        unique = len(url_sets[idx - 1] - others)
+        console.print(
+            f"  {idx}. {item.name} — {item.path}  "
+            f"[dim]({n} bookmark{'s' if n != 1 else ''}, {unique} only here)[/dim]"
+        )
+
+
+def _depth(folder: FolderNode) -> int:
+    depth = 0
+    p = folder.parent
+    while p is not None:
+        depth += 1
+        p = p.parent
+    return depth
+
+
+def _shallowest(items: Sequence[FolderNode]) -> int:
+    """1-based index of the highest-level folder; the first one wins a tie."""
+    best = min(range(len(items)), key=lambda i: _depth(items[i]))
+    return best + 1
+
+
 # --- links ------------------------------------------------------------------
 
 
@@ -90,7 +124,7 @@ def prompt_keep_choice(group: DuplicateLinkGroup) -> tuple[_LinkAction, int | No
         "  [bold]Actions:[/bold] [K]eep first  [S]elect keep  [D]elete one  "
         "[A]ll (delete every copy)  [Q]uit"
     )
-    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "a", "q"], default="k").lower()
+    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "a", "q"], default="k", case_sensitive=False).lower()
     if choice == "k":
         return "keep", 1
     if choice == "a":
@@ -163,25 +197,25 @@ def auto_cleanup_links(
 
 def prompt_keep_folder(group: DuplicateFolderGroup) -> tuple[_FolderAction, int | None]:
     console.print(f"\n[bold cyan]Folder group:[/bold cyan] '{group.name}'")
-    _list_items(group.items)
+    _list_folders(group.items)
     console.print(
         "  [bold]Actions:[/bold] [K]eep first  [S]elect keep  [D]elete one  "
-        "[M]erge all into one  [Q]uit"
+        "[M]erge all into the top-level one  [Q]uit"
     )
-    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "m", "q"], default="k").lower()
+    choice = Prompt.ask("Choose action", choices=["k", "s", "d", "m", "q"], default="m", case_sensitive=False).lower()
     if choice == "k":
         return "keep", 1
     if choice == "m":
-        console.print("Select which folder to keep (the others are merged into it):")
-        _list_items(group.items)
-        return "merge", _pick("Keep #", len(group.items))
+        target = _shallowest(group.items)
+        console.print(f"  Merging into {group.items[target - 1].full_path}")
+        return "merge", target
     if choice == "d":
         console.print("Delete which (enter number):")
-        _list_items(group.items)
+        _list_folders(group.items)
         return "delete", _pick("Delete #", len(group.items))
     if choice == "s":
         console.print("Select which to keep (enter number):")
-        _list_items(group.items)
+        _list_folders(group.items)
         return "keep", _pick("Keep #", len(group.items))
     return "quit", None
 
@@ -195,7 +229,7 @@ def _ask_merge_contents(folder: FolderNode, keep: FolderNode) -> bool:
     )
     console.print(f"  [M]erge them into '{keep.full_path}' (default)")
     console.print("  [D]elete them with the folder")
-    return Prompt.ask("Choose action", choices=["m", "d"], default="m").lower() == "m"
+    return Prompt.ask("Choose action", choices=["m", "d"], default="m", case_sensitive=False).lower() == "m"
 
 
 def _dispose_folder(
@@ -214,19 +248,27 @@ def _dispose_folder(
         merge = _ask_merge_contents(folder, keep)
     if folder.children and merge:
         sizes = {id(f): count_bookmarks(f) for f in _subfolders(folder)}
+        dropped: list[tuple[BookmarkNode, FolderNode]] = []
         try:
-            nested = merge_folders(folder, keep)
+            nested = merge_folders(folder, keep, dropped=dropped)
         except ValueError as exc:
             console.print(f"[yellow]Skipped: {exc}[/yellow]")
             return
         remove_folder(folder)
-        log.add("merge-folder", folder.name, location, f"{n} bookmark(s) merged into {keep.full_path}")
+        moved = n - len(dropped)
+        detail = f"{moved} unique bookmark(s) moved into {keep.full_path}"
+        if dropped:
+            detail += f", {len(dropped)} already there dropped"
+        log.add("merge-folder", folder.name, location, detail)
+        for bm, has_it in dropped:
+            log.add("remove-link", bm.name, bm.path, f"duplicate, already in {has_it.full_path}")
         for sub, target, sub_location in nested:
             log.add(
                 "merge-folder",
                 sub.name,
                 sub_location,
-                f"{sizes.get(id(sub), 0)} bookmark(s) merged into {target.full_path} "
+                f"contents ({sizes.get(id(sub), 0)} bookmark(s), duplicates dropped) "
+                f"merged into {target.full_path} "
                 f"(with '{folder.name}')",
             )
     else:

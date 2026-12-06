@@ -159,14 +159,18 @@ By default every command works on **every browser** it finds (Brave, Chrome, Chr
 
 ### Interactive choices
 
-For each **duplicate folder** group:
+`dedupe` works in two steps: first duplicate **folders**, then duplicate **bookmarks** (links). It starts by showing how many of each it found, and labels each step as it begins. Merging folders first means bookmarks that land in the same folder are then caught as duplicates in step 2.
+
+For each **duplicate folder** group (folders are matched by name; each is listed with its bookmark count and how many of those are found only in that folder):
+
+Whenever folders are merged, only **unique** bookmarks move. A bookmark whose URL is already in the folder it would move into is dropped and listed as a removed link. Folders with identical contents therefore end up as one copy.
 
 | Key | Action |
 |---|---|
 | `K` | Keep the first folder. For each other folder that has contents, you're asked whether to **merge** them into the kept folder (default) or **delete** them. |
 | `S` | Select which folder to keep; same as above for the others |
 | `D` | Delete one folder you choose; if it has contents, you're asked whether to merge them (default) or delete them |
-| `M` | Merge every folder in the group into the one you choose |
+| `M` (default, just press Enter) | Merge every folder in the group into the highest-level one (the first one if they're at the same level). No further questions. |
 | `Q` | Stop: skip the remaining groups of this profile (changes already chosen are still applied if you confirm the write); the next profile starts normally |
 
 For each **duplicate link** group:
