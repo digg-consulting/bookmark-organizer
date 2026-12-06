@@ -2,7 +2,7 @@
 
 This guide covers installing, using, updating and uninstalling `bookmark-organizer`. It also explains what gets installed, where it goes, and which files the tool reads and changes.
 
-`bookmark-organizer` finds duplicate bookmarks and duplicate folders in **Brave, Chrome and Chromium** and cleans them up. It's built and tested for **macOS**. Linux and Windows locations are in the code but untested; support for them is deferred (see [Windows](#windows) and the project [design](../../docs/design.md#platform-support)).
+`bookmark-organizer` finds duplicate bookmarks and duplicate folders in **Brave, Chrome and Chromium** and cleans them up. It's built and tested for **macOS**. Linux and Windows locations are in the code but untested; support for them is deferred (see [Windows](#windows) and the project [design](design.md#platform-support)).
 
 ## Contents
 
@@ -10,7 +10,7 @@ This guide covers installing, using, updating and uninstalling `bookmark-organiz
 2. [Install](#install)
 3. [What gets installed, and where](#what-gets-installed-and-where)
 4. [First run: a safe walkthrough](#first-run-a-safe-walkthrough)
-5. [Everyday use](#everyday-use)
+5. [Everyday use](#everyday-use) (including [choosing the browser](#choosing-the-browser))
 6. [Backups and restore](#backups-and-restore)
 7. [Update](#update)
 8. [Uninstall](#uninstall)
@@ -121,22 +121,24 @@ The tool never touches Chrome's own `Bookmarks.bak`, your history, passwords or 
 
 ## First run: a safe walkthrough
 
+The commands below use Chrome. For Brave or Chromium, change `--browser chrome` to `--browser brave` or `--browser chromium`, and **use the same `--browser` in every step**. Without it, each command picks a browser on its own (see [Choosing the browser](#choosing-the-browser)).
+
 1. **Look first.** This only reads your bookmarks:
 
     ```bash
-    bookmark-organizer scan
+    bookmark-organizer scan --browser chrome
     ```
 
-    It auto-detects Brave, then Chrome, then Chromium. To choose: `--browser chrome`. For a different profile: `--profile "Profile 1"` (the error message lists the profiles it found).
+    For a profile other than `Default`, add `--profile "Profile 1"` (the error message lists the profiles it found).
 
     The first line should say **Checksum verified**. That confirms the tool computes your browser's bookmark checksum correctly, so the browser will accept the cleaned file as-is.
 
-2. **Quit the browser completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it saves or exits, undoing the cleanup. ([Why, in detail](../../docs/why-close-the-browser.md).) `clean` refuses to run while the browser is open.
+2. **Quit the browser completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it saves or exits, undoing the cleanup. ([Why, in detail](why-close-the-browser.md).) `clean` refuses to run while the browser is open.
 
 3. **Preview the changes:**
 
     ```bash
-    bookmark-organizer clean --auto --dry-run
+    bookmark-organizer clean --browser chrome --auto --dry-run
     ```
 
     This prints a table of every change (links removed, folders merged) and writes nothing.
@@ -144,18 +146,18 @@ The tool never touches Chrome's own `Bookmarks.bak`, your history, passwords or 
 4. **Clean up.** Either let the tool decide (keep the first copy of each duplicate):
 
     ```bash
-    bookmark-organizer clean --auto
+    bookmark-organizer clean --browser chrome --auto
     ```
 
     or decide each group yourself (the default):
 
     ```bash
-    bookmark-organizer clean
+    bookmark-organizer clean --browser chrome
     ```
 
     You'll see the change table, then `Write changes to …? [Y/n]`. Answering yes saves a backup and writes the file.
 
-5. **Start the browser** and check your bookmarks. If anything looks wrong, quit the browser and run `bookmark-organizer restore`.
+5. **Start the browser** and check your bookmarks. If anything looks wrong, quit the browser and run `bookmark-organizer restore --browser chrome`.
 
 ### Interactive choices
 
@@ -187,6 +189,7 @@ Folders are handled first, then links, so that links brought together by a folde
   - `--ignore-fragment` treats `page#a` and `page#b` as the same.
   - `--loose` also treats `http`/`https` and `www.example.com`/`example.com` as the same, and ignores tracking parameters such as `utm_source`, `fbclid` and `gclid`.
 - **Folders:** same name, ignoring case, anywhere in your bookmarks (default). With `--folder-match path`, only folders with the same full path (same name under the same parent) count. A folder is never treated as a duplicate of its own subfolder.
+  - `--auto` only merges same-name folders that are in the same place, ignoring the top level and "Imported" folders: `Imported/Fitness/Health` merges into `Fitness/Health`, but `FA/Training` and `Investing/Trading/Training` are kept apart and listed as "Kept separate". Run without `--auto` to decide those yourself.
 
 When folders are merged, their subfolders with the same name are merged too. Bookmarks are never dropped by a merge.
 
@@ -218,6 +221,23 @@ bookmark-organizer clean ~/Downloads/Bookmarks       # work on a copied Bookmark
 | `--list`, `--from FILE` | restore | List backups, or restore a specific one |
 
 Run `bookmark-organizer COMMAND --help` for the full list.
+
+### Choosing the browser
+
+Each command works on **one** browser's bookmarks.
+
+- `--browser brave`, `--browser chrome` or `--browser chromium` picks that browser.
+- Without `--browser` (or with `--browser auto`), the tool uses the **first** of Brave, Chrome and Chromium that it finds on your Mac, and prints `Auto-detected browser: …`. If you have Brave and Chrome, a plain `bookmark-organizer clean` cleans Brave and never touches Chrome.
+- A file path (`bookmark-organizer scan ~/Downloads/Bookmarks`) skips detection and uses that file.
+
+To clean several browsers, run the tool once for each, with that browser closed:
+
+```bash
+bookmark-organizer clean --browser chrome
+bookmark-organizer clean --browser brave
+```
+
+This removes duplicates **within** each browser. Making two browsers hold the same bookmarks is planned (see [design](design.md#sync-engine)) but not built yet.
 
 ### If you use Chrome Sync or Brave Sync
 

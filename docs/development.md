@@ -70,7 +70,7 @@ macOS is the supported platform, so a change is only done once it works on a rea
 - **Commit messages:** conventional style (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`), optionally with a feature or task ID: `feat(F-212): add --version`.
 - **Branches:** work on a branch, PR into `main`; CI must be green.
 - **Design rules** in [design.md](design.md#design-principles) are non-negotiable: never drop data silently, show before writing, back up, refuse while the browser runs, write atomically.
-- **Docs:** update [features.md](features.md), [todo.md](todo.md) and [CHANGELOG.md](../CHANGELOG.md) in the same PR as the change. Options changes go in `chromium/README.md` and `chromium/docs/user-guide.md`.
+- **Docs:** update [features.md](features.md), [todo.md](todo.md) and [CHANGELOG.md](../CHANGELOG.md) in the same PR as the change. Options changes go in the [user guide](user-guide.md#everyday-use) (the only full options table), and in the root [README](../README.md) if a main command changes.
 
 ## Dependencies
 
@@ -102,5 +102,5 @@ The installer pins users to `uv.lock`, so a dependency change only reaches users
     ```
 
 6. Create the GitHub release with the changelog section, the SHA-256 and the pinned install command.
-7. Update version-pinned examples in [install.md](install.md), [update.md](update.md) and `chromium/README.md`.
+7. Update version-pinned examples in [install.md](install.md), [update.md](update.md) and the [user guide](user-guide.md).
 8. Install the release on a clean machine (or a temporary `HOME`) and run `scan` against a real profile.

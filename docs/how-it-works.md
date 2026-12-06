@@ -126,7 +126,7 @@ Other bookmarks                │   ├── bread
 
 **Delete** (interactive only, on explicit choice): when a folder that still has contents would be removed, you're asked whether to merge its contents (default) or delete them.
 
-Interactive keys for both folders and links are listed in the [user guide](../chromium/docs/user-guide.md#interactive-choices).
+Interactive keys for both folders and links are listed in the [user guide](user-guide.md#interactive-choices).
 
 ## What is preserved
 

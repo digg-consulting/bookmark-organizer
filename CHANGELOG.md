@@ -6,6 +6,12 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 
 ## [Unreleased]
 
+### Changed
+- Documentation for using the tool moved to the top of the repository: the user guide is now `docs/user-guide.md` and the architecture notes `docs/architecture.md`. The root README shows the main commands; `chromium/README.md` points to the root docs. The full options table is kept in one place, the user guide.
+
+### Added
+- User guide: "Choosing the browser" (each command cleans one browser; auto-detect picks the first of Brave, Chrome, Chromium), and `--browser` in every first-run step.
+
 ## [0.2.0] - 2026-12-05
 
 A stabilization release focused on never losing bookmarks. Checked against a real Chrome profile (1,436 bookmarks): checksum verified, no bookmarks lost by `clean --auto`, `restore` returns the original file byte for byte.

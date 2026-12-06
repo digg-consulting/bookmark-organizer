@@ -1,5 +1,7 @@
 # Architecture
 
+Module-level architecture of the Chromium CLI in [`chromium/`](../chromium/). For the project-wide design see [design.md](design.md).
+
 `bookmark-organizer` is a Python CLI (Typer + Rich) that finds and cleans up duplicate bookmarks and folders in Chromium-family browsers (Brave, Chrome, Chromium).
 
 ## Layout
@@ -19,7 +21,6 @@ chromium/
 │   ├── reporter.py    # Rich tables for duplicates and changes
 │   └── xdg.py         # XDG directories for the installer layout
 ├── tests/             # pytest suite (unit + CLI end-to-end + installer)
-├── docs/              # user-guide.md (install/use/update/uninstall), architecture.md
 ├── install.sh, update.sh, uninstall.sh
 ├── pyproject.toml, uv.lock
 └── plans/             # planning docs (completed plans in plans/archive/)
@@ -47,4 +48,4 @@ chromium/
 
 ## Out of scope for now
 
-Firefox, Safari, DuckDuckGo and cross-browser sync are planned for a later release. They will need a browser-neutral model with a reader/writer per browser. The proposed design is in [docs/design.md](../../docs/design.md#target-architecture-multi-browser-and-sync).
+Firefox, Safari, DuckDuckGo and cross-browser sync are planned for a later release. They will need a browser-neutral model with a reader/writer per browser. The proposed design is in [docs/design.md](design.md#target-architecture-multi-browser-and-sync).
