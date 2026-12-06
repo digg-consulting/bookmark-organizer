@@ -41,13 +41,29 @@ def test_prompt_keep_folder_keep_first(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_prompt_keep_folder_merge(monkeypatch: pytest.MonkeyPatch) -> None:
     *_, group = _two_news()
-    _answers(monkeypatch, "m", "1")
+    _answers(monkeypatch, "m")  # no "Keep #" question: merges into the top-level folder
     assert prompt_keep_folder(group) == ("merge", 1)
+
+
+def test_merge_picks_the_highest_level_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    root = FolderNode(name="Bar")
+    imported = FolderNode(name="Imported", parent=root)
+    deep = FolderNode(name="Family", parent=imported)
+    top = FolderNode(name="Family", parent=root)
+    bm = BookmarkNode(name="Link", url="https://example.com", parent=deep)
+    deep.children = [bm]
+    imported.children = [deep]
+    root.children = [imported, top]
+    group = DuplicateFolderGroup(name="Family", items=[deep, top])
+    _answers(monkeypatch, "m")
+    kept, deleted = interactive_cleanup_folders([group])
+    assert kept == [top] and deleted == [deep]
+    assert top.children == [bm] and bm.parent is top
 
 
 def test_merge(monkeypatch: pytest.MonkeyPatch) -> None:
     f1, f2, bm, group = _two_news()
-    _answers(monkeypatch, "m", "1")
+    _answers(monkeypatch, "m")
     log = ChangeLog()
     kept, deleted = interactive_cleanup_folders([group], log)
     assert kept == [f1] and deleted == [f2]
@@ -210,3 +226,38 @@ def test_auto_keeps_unrelated_same_name_folders_apart() -> None:
     assert deleted == [f["Imported/Training"]]
     assert trading.parent is f["Investing/Trading/Training"]
     assert imported.parent is f["FA/Training"]
+
+
+def test_merge_moves_only_unique_bookmarks(monkeypatch: pytest.MonkeyPatch) -> None:
+    root = FolderNode(name="Bar")
+    keep = FolderNode(name="Family", parent=root)
+    other = FolderNode(name="Family", parent=root)
+    same_keep = BookmarkNode(name="Same", url="https://same.example/", parent=keep)
+    same_other = BookmarkNode(name="Same copy", url="https://same.example", parent=other)
+    unique = BookmarkNode(name="Unique", url="https://unique.example", parent=other)
+    keep.children = [same_keep]
+    other.children = [same_other, unique]
+    root.children = [keep, other]
+    _answers(monkeypatch, "m")
+    log = ChangeLog()
+    kept, deleted = interactive_cleanup_folders(
+        [DuplicateFolderGroup(name="Family", items=[keep, other])], log
+    )
+    assert kept == [keep] and deleted == [other]
+    assert keep.children == [same_keep, unique]
+    assert [c.action for c in log.changes] == ["merge-folder", "remove-link"]
+    assert "1 unique" in log.changes[0].detail and "1 already there" in log.changes[0].detail
+
+
+def test_identical_folders_merge_to_one_copy() -> None:
+    root = FolderNode(name="Bar")
+    imp = FolderNode(name="Imported", parent=root)
+    imp1 = FolderNode(name="Imported (1)", parent=root)
+    a = FolderNode(name="Family", parent=imp)
+    b = FolderNode(name="Family", parent=imp1)
+    a.children = [BookmarkNode(name="X", url="https://x.example", parent=a)]
+    b.children = [BookmarkNode(name="X", url="https://x.example", parent=b)]
+    imp.children, imp1.children, root.children = [a], [b], [imp, imp1]
+    kept, deleted = auto_cleanup_folders([DuplicateFolderGroup(name="Family", items=[a, b])])
+    assert kept == [a] and deleted == [b]
+    assert len(a.children) == 1
