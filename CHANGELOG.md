@@ -6,19 +6,14 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 
 ## [Unreleased]
 
-### Added
-- Project documentation in `docs/`: design, how it works, install, update, uninstall, feature tracking, to-do list, development guide, why the browser must be closed; this changelog.
+## [0.2.0] - 2026-12-05
+
+A stabilization release focused on never losing bookmarks. Checked against a real Chrome profile (1,436 bookmarks): checksum verified, no bookmarks lost by `clean --auto`, `restore` returns the original file byte for byte.
 
 ### Changed
 - macOS is now the only supported platform. Linux and Windows are deferred; their bookmark paths and process checks stay in the code for later.
-
-## [0.2.0] - unreleased (branch `stabilize-chromium`)
-
-A stabilization release focused on never losing bookmarks.
-
-### Changed
 - **Repository restructured:** the CLI now lives in `chromium/`. Install, update and uninstall URLs changed to `.../main/chromium/*.sh`; **the old root `install.sh` URL no longer works.**
-- `clean --auto` merges duplicate folders instead of deleting them with their contents (F-103, F-104).
+- `clean --auto` merges duplicate folders instead of deleting them with their contents (F-103, F-104). It only merges same-name folders in the same place (ignoring the bookmark root and "Imported" folders), so `FA/Training` and `Investing/Trading/Training` are kept apart and reported.
 - Duplicate folders are merged recursively; same-name subfolders are merged too (F-104).
 - Folders are cleaned before links, so links brought together by a merge are deduplicated (F-105).
 - URL fragments (`#…`) are kept by default; use `--ignore-fragment` to drop them (F-107).
@@ -33,6 +28,7 @@ A stabilization release focused on never losing bookmarks.
 - Refuse to write while the browser is running; `--allow-running` override (F-203).
 - Installer options `BOOKMARK_ORGANIZER_REF`, `BOOKMARK_ORGANIZER_SHA256`, `BOOKMARK_ORGANIZER_SOURCE` (F-502).
 - User guide (`chromium/docs/user-guide.md`) and architecture notes.
+- Project documentation in `docs/`: design, how it works, install, update, uninstall, feature tracking, to-do list, development guide, why the browser must be closed; this changelog.
 
 ### Fixed
 - Writing no longer drops `id`, `guid`, `date_last_used`, `meta_info` or `sync_metadata`, and the `checksum` is recomputed so the browser doesn't renumber bookmarks (F-201, F-202).
@@ -40,6 +36,7 @@ A stabilization release focused on never losing bookmarks.
 - Merging a folder into its own same-name subfolder detached the subtree.
 - Files are written atomically (F-204).
 - `--browser chromium` didn't work; only the `Default` profile was searched.
+- The change table now lists subfolders merged along with their parent folder; before, they were removed without a row.
 
 ### Removed
 - LinkedIn extension (archived on branch `archive/linkedin-extension`).
@@ -57,4 +54,5 @@ Initial release of the CLI.
 - Install, update and uninstall scripts with an XDG layout; install regression test (F-502).
 - CI with pytest, ruff and mypy; Actions pinned to commit SHAs.
 
-[Unreleased]: https://github.com/digg-consulting/bookmark-organizer/compare/main...HEAD
+[Unreleased]: https://github.com/digg-consulting/bookmark-organizer/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/digg-consulting/bookmark-organizer/releases/tag/v0.2.0

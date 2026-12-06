@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
   | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
 ```
 
-> The `v0.2.0` tag is created when the `stabilize-chromium` branch is merged and released. Until then, use Option 1 or Option 3.
+> The SHA-256 is also listed in each [release's notes](https://github.com/digg-consulting/bookmark-organizer/releases).
 
 ## Option 3: from a local checkout (developers)
 

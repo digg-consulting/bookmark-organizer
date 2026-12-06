@@ -24,7 +24,7 @@ The tool makes **no network requests** at run time. Only the installer and updat
 
 | Area | Status |
 |---|---|
-| Chromium family (Brave, Chrome, Chromium): scan, clean, restore | ✅ Working, v0.2.0 being stabilized on branch `stabilize-chromium` |
+| Chromium family (Brave, Chrome, Chromium): scan, clean, restore | ✅ Working, released in v0.2.0 |
 | Firefox, Safari, DuckDuckGo | 📋 Planned, after the Chromium tool is stable |
 | Cross-browser sync | 📋 Planned, needs the browser-neutral model |
 | X (Twitter) bookmarks | 💡 Placeholder in `x/` |
