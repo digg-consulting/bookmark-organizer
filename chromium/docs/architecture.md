@@ -47,4 +47,4 @@ chromium/
 
 ## Out of scope for now
 
-Firefox, Safari, DuckDuckGo and cross-browser sync are planned for a later release. They will need a browser-neutral model with a reader/writer per browser.
+Firefox, Safari, DuckDuckGo and cross-browser sync are planned for a later release. They will need a browser-neutral model with a reader/writer per browser. The proposed design is in [docs/design.md](../../docs/design.md#target-architecture-multi-browser-and-sync).

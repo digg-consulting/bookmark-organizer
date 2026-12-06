@@ -1,2 +1,5 @@
 .DS_Store
 Thumbs.db
+
+# Local copies of real browser bookmark files for manual testing
+.private/

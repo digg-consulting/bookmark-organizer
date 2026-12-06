@@ -19,6 +19,8 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
 
 Dependencies are pinned to the committed `uv.lock`.
 
+Project-wide docs (design, feature tracking, to-do) are in [../docs/](../docs/README.md).
+
 **New here? Read the [user guide](docs/user-guide.md)**: what gets installed and where, a safe first run, backups, updating and uninstalling.
 
 ## Update
@@ -37,7 +39,7 @@ Backups next to your browser's `Bookmarks` file are not removed.
 
 ## Usage
 
-**Quit the browser before running `clean` or `restore`.** Browsers keep bookmarks in memory and overwrite the file when they exit. `clean` refuses to write while the browser is running (override with `--allow-running`, or write a copy with `--output`).
+**Quit the browser before running `clean` or `restore`.** Browsers keep bookmarks in memory and overwrite the file when they save or exit ([details](../docs/why-close-the-browser.md)). `clean` refuses to write while the browser is running (override with `--allow-running`, or write a copy with `--output`).
 
 Scan for duplicates without changing anything:
 
@@ -118,7 +120,7 @@ Profile locations searched:
 | Chrome | `~/Library/Application Support/Google/Chrome/<profile>/Bookmarks` | `~/.config/google-chrome/<profile>/Bookmarks` | `%LOCALAPPDATA%\Google\Chrome\User Data\<profile>\Bookmarks` |
 | Chromium | `~/Library/Application Support/Chromium/<profile>/Bookmarks` | `~/.config/chromium/<profile>/Bookmarks` | `%LOCALAPPDATA%\Chromium\User Data\<profile>\Bookmarks` |
 
-The installers are bash scripts (macOS, Linux). On Windows, install with `uv tool install` from a checkout of `chromium/`.
+macOS is the supported platform. Linux and Windows locations are kept in the code for later but are untested; on Windows there is no installer (use `uv tool install` from a checkout of `chromium/`).
 
 The installed tool lives under `$XDG_DATA_HOME/digg/bookmark-organizer` (default `~/.local/share/...`), with config and cache directories under `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME`.
 

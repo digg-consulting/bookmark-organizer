@@ -2,7 +2,7 @@
 
 This guide covers installing, using, updating and uninstalling `bookmark-organizer`. It also explains what gets installed, where it goes, and which files the tool reads and changes.
 
-`bookmark-organizer` finds duplicate bookmarks and duplicate folders in **Brave, Chrome and Chromium** and cleans them up. It runs on **macOS and Linux**; on Windows, see [Windows](#windows).
+`bookmark-organizer` finds duplicate bookmarks and duplicate folders in **Brave, Chrome and Chromium** and cleans them up. It's built and tested for **macOS**. Linux and Windows locations are in the code but untested; support for them is deferred (see [Windows](#windows) and the project [design](../../docs/design.md#platform-support)).
 
 ## Contents
 
@@ -22,7 +22,7 @@ You need:
 
 | Requirement | Why | Check |
 |---|---|---|
-| macOS or Linux | The installer is a bash script | — |
+| macOS | The supported platform (the bash installer also runs on Linux, untested) | — |
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | Installs the tool and its Python dependencies in an isolated environment. uv downloads a suitable Python (3.10+) if you don't have one. | `uv --version` |
 | `curl` and `tar` | Download and unpack the source | `curl --version`, `tar --version` |
 | `~/.local/bin` on your `PATH` | Where the `bookmark-organizer` command is placed | `echo $PATH` |
@@ -131,7 +131,7 @@ The tool never touches Chrome's own `Bookmarks.bak`, your history, passwords or 
 
     The first line should say **Checksum verified**. That confirms the tool computes your browser's bookmark checksum correctly, so the browser will accept the cleaned file as-is.
 
-2. **Quit the browser completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it exits, undoing the cleanup. `clean` refuses to run while the browser is open.
+2. **Quit the browser completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it saves or exits, undoing the cleanup. ([Why, in detail](../../docs/why-close-the-browser.md).) `clean` refuses to run while the browser is open.
 
 3. **Preview the changes:**
 
@@ -273,7 +273,7 @@ The bash installers don't run on Windows. With [uv](https://docs.astral.sh/uv/) 
 uv tool install "git+https://github.com/digg-consulting/bookmark-organizer@main#subdirectory=chromium"
 ```
 
-Update with `uv tool upgrade bookmark-organizer` and remove with `uv tool uninstall bookmark-organizer`. Bookmarks are found under `%LOCALAPPDATA%\<vendor>\User Data\<profile>\Bookmarks`. Windows support has not been tested yet.
+Update with `uv tool upgrade bookmark-organizer` and remove with `uv tool uninstall bookmark-organizer`. Bookmarks are found under `%LOCALAPPDATA%\<vendor>\User Data\<profile>\Bookmarks`. Windows support is deferred and untested.
 
 ## Troubleshooting
 

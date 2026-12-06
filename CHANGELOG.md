@@ -1,0 +1,60 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+Feature IDs refer to [docs/features.md](docs/features.md).
+
+## [Unreleased]
+
+### Added
+- Project documentation in `docs/`: design, how it works, install, update, uninstall, feature tracking, to-do list, development guide, why the browser must be closed; this changelog.
+
+### Changed
+- macOS is now the only supported platform. Linux and Windows are deferred; their bookmark paths and process checks stay in the code for later.
+
+## [0.2.0] - unreleased (branch `stabilize-chromium`)
+
+A stabilization release focused on never losing bookmarks.
+
+### Changed
+- **Repository restructured:** the CLI now lives in `chromium/`. Install, update and uninstall URLs changed to `.../main/chromium/*.sh`; **the old root `install.sh` URL no longer works.**
+- `clean --auto` merges duplicate folders instead of deleting them with their contents (F-103, F-104).
+- Duplicate folders are merged recursively; same-name subfolders are merged too (F-104).
+- Folders are cleaned before links, so links brought together by a merge are deduplicated (F-105).
+- URL fragments (`#…`) are kept by default; use `--ignore-fragment` to drop them (F-107).
+- Backups are on by default and timestamped (`Bookmarks.YYYYmmdd-HHMMSS.bak`); Chrome's own `Bookmarks.bak` is never touched (F-205).
+- Installed dependencies are pinned to the committed `uv.lock` (F-503).
+
+### Added
+- `restore` command with `--list` and `--from` (F-206).
+- `--dry-run` prints every planned change (F-207).
+- `--profile`, Chromium on macOS, Windows paths (F-210).
+- `--folder-match name|path` (F-106) and `--loose` matching (F-107).
+- Refuse to write while the browser is running; `--allow-running` override (F-203).
+- Installer options `BOOKMARK_ORGANIZER_REF`, `BOOKMARK_ORGANIZER_SHA256`, `BOOKMARK_ORGANIZER_SOURCE` (F-502).
+- User guide (`chromium/docs/user-guide.md`) and architecture notes.
+
+### Fixed
+- Writing no longer drops `id`, `guid`, `date_last_used`, `meta_info` or `sync_metadata`, and the `checksum` is recomputed so the browser doesn't renumber bookmarks (F-201, F-202).
+- Interactive "Delete #N" on folders deleted the wrong folders.
+- Merging a folder into its own same-name subfolder detached the subtree.
+- Files are written atomically (F-204).
+- `--browser chromium` didn't work; only the `Default` profile was searched.
+
+### Removed
+- LinkedIn extension (archived on branch `archive/linkedin-extension`).
+
+## [0.1.0]
+
+Initial release of the CLI.
+
+### Added
+- `scan` and `clean` for Brave and Chrome bookmarks (F-101, F-102).
+- Interactive and `--auto` cleanup; `--remove-empty`; `--links/--folders` filters (F-108, F-109).
+- Full paths for duplicate folders in reports.
+- `--output` and optional `--backup` (F-208).
+- Browser auto-detection (F-210).
+- Install, update and uninstall scripts with an XDG layout; install regression test (F-502).
+- CI with pytest, ruff and mypy; Actions pinned to commit SHAs.
+
+[Unreleased]: https://github.com/digg-consulting/bookmark-organizer/compare/main...HEAD
