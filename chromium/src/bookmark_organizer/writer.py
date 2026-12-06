@@ -49,17 +49,26 @@ def move_children(source: FolderNode, destination: FolderNode) -> None:
     destination.mark_modified()
 
 
-def merge_folders(source: FolderNode, destination: FolderNode) -> None:
+def merge_folders(
+    source: FolderNode, destination: FolderNode
+) -> list[tuple[FolderNode, FolderNode, str]]:
     """Move ``source``'s contents into ``destination``, merging same-name subfolders.
 
     Bookmarks are never dropped: duplicate links that end up side by side are
     left for link deduplication to handle.
+
+    Returns the subfolders that were merged into an existing same-name subfolder
+    (and so disappear) as ``(subfolder, merged_into, original_location)``, deepest
+    last, so callers can report every folder that is removed.
     """
     _check_move(source, destination)
+    nested: list[tuple[FolderNode, FolderNode, str]] = []
     existing = {c.name.lower(): c for c in destination.children if isinstance(c, FolderNode)}
     for child in list(source.children):
         if isinstance(child, FolderNode) and child.name.lower() in existing:
-            merge_folders(child, existing[child.name.lower()])
+            target = existing[child.name.lower()]
+            nested.append((child, target, child.path))
+            nested.extend(merge_folders(child, target))
             continue
         child.parent = destination
         destination.children.append(child)
@@ -68,6 +77,7 @@ def merge_folders(source: FolderNode, destination: FolderNode) -> None:
     source.children = []
     source.mark_modified()
     destination.mark_modified()
+    return nested
 
 
 def remove_bookmark(node: BookmarkNode) -> None:

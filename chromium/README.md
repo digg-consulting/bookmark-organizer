@@ -100,7 +100,7 @@ bookmark-organizer restore --from "Bookmarks.20261204-105800.bak"
 
 ### What clean does
 
-1. **Folders first.** In each group one folder is kept. The others are merged into it: their bookmarks and subfolders move over, and subfolders with the same name are merged recursively. `--auto` always merges. Interactively you can keep one, delete one, or merge all; when a folder with contents would be removed, you are asked whether to merge (default) or delete its contents.
+1. **Folders first.** In each group one folder is kept. The others are merged into it: their bookmarks and subfolders move over, and subfolders with the same name are merged recursively. `--auto` always merges, but only folders in the same place: ignoring the bookmark root and "Imported" folders, one path must end with the other (`Imported/Fitness/Health` merges into `Fitness/Health`; `FA/Training` and `Investing/Trading/Training` are kept apart and reported). Interactively you can keep one, delete one, or merge all; when a folder with contents would be removed, you are asked whether to merge (default) or delete its contents.
 2. **Then links**, in the merged tree. In each group one bookmark is kept (the first, or the one you choose) and the rest are removed.
 3. Optionally, empty folders are removed (`--remove-empty`).
 4. Every change is listed in a table. With `--dry-run`, nothing is written.

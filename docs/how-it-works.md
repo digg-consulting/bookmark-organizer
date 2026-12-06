@@ -96,9 +96,19 @@ Non-web URLs (`chrome://`, `javascript:`, `file://`) are compared almost as-is.
 
 A folder is never grouped with its own subfolder (`Work` and `Work/Work`), because merging a folder into its own child would detach the whole subtree.
 
+`scan` and interactive `clean` show every same-name folder. `clean --auto` is more careful and only merges folders that are in the same place. It ignores the bookmark root and any folder named "Imported…" (which browsers create on import), then requires one folder's path to end with the other's:
+
+| Folders | `--auto` |
+|---|---|
+| `Bar/AI` and `Bar/Imported/AI` | merged |
+| `Bar/Fitness/Health` and `Bar/Imported/Health` | merged |
+| `Bar/FA/Training` and `Bar/Investing/Trading/Training` | kept apart (reported as "Kept separate") |
+
+Run `clean` without `--auto` to merge folders that `--auto` keeps apart.
+
 ## What happens to duplicate folders
 
-**Merge** (the default and what `--auto` does): one folder is kept; everything in the others moves into it. Subfolders with the same name are merged recursively. Bookmarks are never dropped by a merge.
+**Merge** (the default and what `--auto` does): one folder is kept; everything in the others moves into it. Subfolders with the same name are merged recursively, and each one is listed in the change table. Bookmarks are never dropped by a merge.
 
 ```
 Before                         After merging into the first "Recipes"
