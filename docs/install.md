@@ -29,11 +29,11 @@ This installs whatever is on the `main` branch right now.
 
 ```bash
 # 1. Checksum of the release tarball (or copy it from the release notes)
-curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.2.0.tar.gz | shasum -a 256
+curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.3.0.tar.gz | shasum -a 256
 
 # 2. Install that version; the installer stops if the download doesn't match
-curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.2.0/chromium/install.sh \
-  | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
+curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.3.0/chromium/install.sh \
+  | BOOKMARK_ORGANIZER_REF=v0.3.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
 ```
 
 > The SHA-256 is also listed in each [release's notes](https://github.com/digg-consulting/bookmark-organizer/releases).
@@ -51,7 +51,7 @@ To run without installing at all: `./bookmark-organizer scan` from `chromium/` (
 ## Check the install
 
 ```bash
-bookmark-organizer --help
+bookmark-organizer --version
 bookmark-organizer scan        # read-only; first line should say "Checksum verified"
 ```
 
@@ -65,7 +65,7 @@ Then follow the [safe first run](user-guide.md#first-run-a-safe-walkthrough) in 
 4. Copies `chromium/` to a staging folder, then swaps it into place (a failed copy never leaves a half install).
 5. Writes `constraints.txt` from `uv.lock` so dependencies are the exact tested versions.
 6. Runs `uv tool install`, which links `~/.local/bin/bookmark-organizer`.
-7. Runs `bookmark-organizer --help` to confirm it works, then deletes the temp folder.
+7. Runs `bookmark-organizer --version` to confirm it works, then deletes the temp folder.
 
 ## What gets installed, and where
 
@@ -106,6 +106,6 @@ Planned work for both is listed under "Deferred" in [todo.md](todo.md#deferred-l
 | `'uv' is required but not found in PATH` | Install uv, open a new terminal, re-run |
 | `checksum mismatch: expected …` | The download doesn't match the SHA-256 you gave. Don't install; check the tag and checksum |
 | `downloaded archive has no chromium/pyproject.toml` | The ref predates the `chromium/` restructure; install `main` or a tag from v0.2.0 on |
-| `installed CLI failed to run` | Run `~/.local/bin/bookmark-organizer --help` to see the error; reinstall with `FORCE_INSTALL=1` |
+| `installed CLI failed to run` | Run `~/.local/bin/bookmark-organizer --version` to see the error; reinstall with `FORCE_INSTALL=1` |
 
 Next: [update.md](update.md) · [uninstall.md](uninstall.md)

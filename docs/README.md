@@ -29,8 +29,8 @@ docs/
 ├── README.md                  This index
 ├── user-guide.md              Using the tool: first run, options, browsers, backups, troubleshooting
 ├── design.md                  High-level design: goals, architecture today, target architecture, decisions
-├── how-it-works.md            Duplicate detection, clean pipeline, data preservation, safety
-├── why-close-the-browser.md   Why clean/restore need the browser quit; detection, sync, alternatives
+├── how-it-works.md            Duplicate detection, dedupe pipeline, data preservation, safety
+├── why-close-the-browser.md   Why dedupe/restore need the browser quit; detection, sync, alternatives
 ├── install.md                 Install (macOS)
 ├── update.md                  Update and roll back
 ├── uninstall.md               Uninstall, what's kept

@@ -90,12 +90,12 @@ echo "==> Installing CLI on PATH (uv tool install)"
 uv tool uninstall "${CLI_NAME}" >/dev/null 2>&1 || true
 uv tool install --force --quiet --constraints constraints.txt .
 [ -x "${CLI_BIN}" ] || die "expected executable at ${CLI_BIN} after uv tool install"
-"${CLI_BIN}" --help >/dev/null 2>&1 || die "installed CLI failed to run"
+BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1 "${CLI_BIN}" --version >/dev/null 2>&1 || die "installed CLI failed to run"
 
 echo ""
 echo "==> Installed ${CLI_BIN}"
 echo ""
 echo "Next steps:"
 echo "  - Make sure ${BIN_DIR} is on your PATH."
-echo "  - ${CLI_NAME} scan                  # report duplicates (read-only)"
-echo "  - ${CLI_NAME} clean --dry-run       # show what clean would change"
+echo "  - ${CLI_NAME} scan                  # report duplicates in every browser (read-only)"
+echo "  - ${CLI_NAME} dedupe --dry-run      # show what dedupe would change"

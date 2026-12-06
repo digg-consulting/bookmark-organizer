@@ -10,7 +10,7 @@ This guide covers installing, using, updating and uninstalling `bookmark-organiz
 2. [Install](#install)
 3. [What gets installed, and where](#what-gets-installed-and-where)
 4. [First run: a safe walkthrough](#first-run-a-safe-walkthrough)
-5. [Everyday use](#everyday-use) (including [choosing the browser](#choosing-the-browser))
+5. [Everyday use](#everyday-use) (including [choosing the browser](#choosing-browsers-and-profiles))
 6. [Backups and restore](#backups-and-restore)
 7. [Update](#update)
 8. [Uninstall](#uninstall)
@@ -57,11 +57,11 @@ Installing from `main` gets whatever is on the main branch at that moment. For a
 
 ```bash
 # 1. Get the tarball's checksum (or copy it from the release notes)
-curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.2.0.tar.gz | shasum -a 256
+curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.3.0.tar.gz | shasum -a 256
 
 # 2. Install that exact version; the installer aborts if the checksum differs
-curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.2.0/chromium/install.sh \
-  | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
+curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.3.0/chromium/install.sh \
+  | BOOKMARK_ORGANIZER_REF=v0.3.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
 ```
 
 ### What the installer does, step by step
@@ -98,16 +98,16 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
 
 Dependencies installed into the tool environment (pinned by `uv.lock`): `typer` and `rich`, plus their dependencies `annotated-doc`, `shellingham`, `markdown-it-py`, `mdurl` and `pygments` (and `colorama` on Windows).
 
-Nothing is installed system-wide, no background service is set up, and the tool makes **no network requests** when you run it. Only the installer and updater use the network (GitHub and PyPI).
+Nothing is installed system-wide and no background service is set up. When you run it, the tool makes one network request: it asks GitHub for the latest release, to offer updates ([details](update.md#automatic-update-check); turn off with `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1`). Your bookmarks never leave your Mac. The installer and updater download from GitHub and PyPI.
 
 ### Files the tool reads and writes
 
 | File | When | Access |
 |---|---|---|
 | Your browser's `Bookmarks` file (locations below) | `scan` | Read only |
-| Your browser's `Bookmarks` file | `clean`, `restore` | Read, then replaced after you confirm |
-| `Bookmarks.<date>-<time>.bak` next to it | `clean`, `restore` | New backup created before every write |
-| A file you name with `--output` | `clean --output FILE` | Written; the original is not touched |
+| Your browser's `Bookmarks` file | `dedupe`, `restore` | Read, then replaced after you confirm |
+| `Bookmarks.<date>-<time>.bak` next to it | `dedupe`, `restore` | New backup created before every write |
+| A file you name with `--output` | `dedupe --output FILE` | Written; the original is not touched |
 
 Bookmark file locations (`<profile>` is `Default` unless you pass `--profile`):
 
@@ -121,43 +121,41 @@ The tool never touches Chrome's own `Bookmarks.bak`, your history, passwords or 
 
 ## First run: a safe walkthrough
 
-The commands below use Chrome. For Brave or Chromium, change `--browser chrome` to `--browser brave` or `--browser chromium`, and **use the same `--browser` in every step**. Without it, each command picks a browser on its own (see [Choosing the browser](#choosing-the-browser)).
+By default every command works on **every browser** it finds (Brave, Chrome, Chromium), each on its own. A browser with one profile is used as is. If a browser has several, the command stops and lists them: pick one with `--profile "Profile 1"`, or use them all with `--profile all`. To start with one browser, add `--browser chrome` (or `brave`, `chromium`) to every step. See [Choosing browsers and profiles](#choosing-browsers-and-profiles).
 
 1. **Look first.** This only reads your bookmarks:
 
     ```bash
-    bookmark-organizer scan --browser chrome
+    bookmark-organizer scan
     ```
 
-    For a profile other than `Default`, add `--profile "Profile 1"` (the error message lists the profiles it found).
+    Each profile gets its own report. The line under each heading should say **Checksum verified**. That confirms the tool computes the browser's bookmark checksum correctly, so the browser will accept the deduplicated file as-is.
 
-    The first line should say **Checksum verified**. That confirms the tool computes your browser's bookmark checksum correctly, so the browser will accept the cleaned file as-is.
-
-2. **Quit the browser completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it saves or exits, undoing the cleanup. ([Why, in detail](why-close-the-browser.md).) `clean` refuses to run while the browser is open.
+2. **Quit the browsers completely.** On macOS use Cmd+Q, not just closing the window. A running browser keeps bookmarks in memory and overwrites the file when it saves or exits, undoing the changes. ([Why, in detail](why-close-the-browser.md).) If any browser being changed is open, `dedupe` stops before changing anything and names it.
 
 3. **Preview the changes:**
 
     ```bash
-    bookmark-organizer clean --browser chrome --auto --dry-run
+    bookmark-organizer dedupe --auto --dry-run
     ```
 
-    This prints a table of every change (links removed, folders merged) and writes nothing.
+    This prints a table of every change (links removed, folders merged) for each profile, then a summary, and writes nothing.
 
-4. **Clean up.** Either let the tool decide (keep the first copy of each duplicate):
+4. **Remove the duplicates.** Either let the tool decide (keep the first copy of each duplicate):
 
     ```bash
-    bookmark-organizer clean --browser chrome --auto
+    bookmark-organizer dedupe --auto
     ```
 
     or decide each group yourself (the default):
 
     ```bash
-    bookmark-organizer clean --browser chrome
+    bookmark-organizer dedupe
     ```
 
-    You'll see the change table, then `Write changes to …? [Y/n]`. Answering yes saves a backup and writes the file.
+    When more than one profile will be changed, the tool first lists them and asks `Dedupe all N profiles above?`. Then, for each profile, you see the change table and `Write changes to …? [Y/n]`. Answering yes saves a backup and writes that profile's file. A summary table at the end shows what happened to each.
 
-5. **Start the browser** and check your bookmarks. If anything looks wrong, quit the browser and run `bookmark-organizer restore --browser chrome`.
+5. **Start the browsers** and check your bookmarks. If anything looks wrong in one profile, quit that browser and run `bookmark-organizer restore --browser chrome --profile Default` (with that browser and profile).
 
 ### Interactive choices
 
@@ -169,7 +167,7 @@ For each **duplicate folder** group:
 | `S` | Select which folder to keep; same as above for the others |
 | `D` | Delete one folder you choose; if it has contents, you're asked whether to merge them (default) or delete them |
 | `M` | Merge every folder in the group into the one you choose |
-| `Q` | Stop: skip all remaining groups (changes already chosen are still applied if you confirm the write) |
+| `Q` | Stop: skip the remaining groups of this profile (changes already chosen are still applied if you confirm the write); the next profile starts normally |
 
 For each **duplicate link** group:
 
@@ -179,7 +177,7 @@ For each **duplicate link** group:
 | `S` | Select which copy to keep |
 | `D` | Delete one copy you choose |
 | `A` | Delete **every** copy of this link |
-| `Q` | Stop: skip all remaining groups |
+| `Q` | Stop: skip the remaining groups of this profile |
 
 Folders are handled first, then links, so that links brought together by a folder merge are offered as duplicates afterwards.
 
@@ -196,56 +194,60 @@ When folders are merged, their subfolders with the same name are merged too. Boo
 ## Everyday use
 
 ```bash
-bookmark-organizer scan                              # report duplicates
-bookmark-organizer scan --no-folders --loose         # links only, looser matching
-bookmark-organizer clean --dry-run                   # preview
-bookmark-organizer clean --auto --remove-empty       # clean and remove empty folders
-bookmark-organizer clean --output ~/cleaned.json     # write a copy, leave the browser file alone
-bookmark-organizer clean ~/Downloads/Bookmarks       # work on a copied Bookmarks file
+bookmark-organizer scan                                  # report duplicates, every browser and profile
+bookmark-organizer scan -b chrome --no-folders --loose   # Chrome only, links only, looser matching
+bookmark-organizer dedupe --dry-run                      # preview
+bookmark-organizer dedupe --auto --remove-empty --yes    # no questions; also remove empty folders
+bookmark-organizer dedupe -b brave -p Default            # one profile
+bookmark-organizer dedupe -b chrome -p Default -o ~/deduped.json  # write a copy, leave Chrome's file alone
+bookmark-organizer dedupe ~/Downloads/Bookmarks          # work on a copied Bookmarks file
 ```
 
 | Option | Commands | Meaning |
 |---|---|---|
-| `PATH` | all | Use this Bookmarks file instead of the browser's |
-| `--browser`, `-b` | all | `auto` (default), `brave`, `chrome`, `chromium` |
-| `--profile`, `-p` | all | Profile folder, e.g. `Default` (default), `Profile 1` |
-| `--links/--no-links`, `--folders/--no-folders` | scan, clean | Limit to links or folders |
-| `--folder-match name\|path` | scan, clean | How folders are matched (see above) |
-| `--ignore-fragment`, `--loose` | scan, clean | Looser link matching (see above) |
-| `--interactive/--auto` | clean | Ask per group (default) or decide automatically |
-| `--remove-empty` | clean | Remove empty folders afterwards |
-| `--dry-run` | clean | Show every change, write nothing |
-| `--output`, `-o` | clean | Write the result to another file |
-| `--backup/--no-backup` | clean | Back up before writing (default: on) |
-| `--allow-running` | clean, restore | Write even if the browser seems to be running (not recommended) |
+| `PATH` | all | Use this Bookmarks file instead of the browsers' own |
+| `--browser`, `-b` | all | `all` (default), `brave`, `chrome`, `chromium` |
+| `--profile`, `-p` | all | A profile folder, e.g. `Default`, `Profile 1`, or `all`. Needed only when a browser has more than one profile |
+| `--links/--no-links`, `--folders/--no-folders` | scan, dedupe | Limit to links or folders |
+| `--folder-match name\|path` | scan, dedupe | How folders are matched (see above) |
+| `--ignore-fragment`, `--loose` | scan, dedupe | Looser link matching (see above) |
+| `--interactive/--auto` | dedupe | Ask per group (default) or decide automatically |
+| `--remove-empty` | dedupe | Remove empty folders afterwards |
+| `--dry-run` | dedupe | Show every change, write nothing |
+| `--yes`, `-y` | dedupe | Don't ask before deduping several profiles or writing each one |
+| `--output`, `-o` | dedupe | Write the result to another file (one profile only) |
+| `--backup/--no-backup` | dedupe | Back up before writing (default: on) |
+| `--allow-running` | dedupe, restore | Write even if a browser seems to be running (not recommended) |
 | `--list`, `--from FILE` | restore | List backups, or restore a specific one |
+| `--version` | (before the command) | Show the version and exit |
+| `--no-update-check` | (before the command) | Skip the update check for this run, e.g. `bookmark-organizer --no-update-check scan` |
+
+`clean`, the name of `dedupe` in v0.2.0, still works. `--browser auto` from v0.2.0 now means `all`.
 
 Run `bookmark-organizer COMMAND --help` for the full list.
 
-### Choosing the browser
+### Choosing browsers and profiles
 
-Each command works on **one** browser's bookmarks.
+`scan` and `dedupe` work on **every browser** they find, in the order Brave, Chrome, Chromium. Each profile is handled on its own: `dedupe` removes duplicates **inside** each profile and never copies bookmarks between them.
 
-- `--browser brave`, `--browser chrome` or `--browser chromium` picks that browser.
-- Without `--browser` (or with `--browser auto`), the tool uses the **first** of Brave, Chrome and Chromium that it finds on your Mac, and prints `Auto-detected browser: …`. If you have Brave and Chrome, a plain `bookmark-organizer clean` cleans Brave and never touches Chrome.
-- A file path (`bookmark-organizer scan ~/Downloads/Bookmarks`) skips detection and uses that file.
+- **Profiles:** a browser with one profile (usually `Default`) is used as is. If a browser has several, the command stops before doing anything and lists them, e.g. `Choose a profile. More than one was found (Chrome: Default, Profile 1).` Then:
+  - `--profile "Profile 1"` uses that profile, in every browser that has one by that name;
+  - `--profile all` uses every profile of every browser.
+- `--browser chrome` (or `brave`, `chromium`) limits the run to one browser. Combine with `--profile` for exactly one profile.
+- A file path (`bookmark-organizer scan ~/Downloads/Bookmarks`) uses just that file.
+- When `dedupe` would change more than one profile, it lists them and asks `Dedupe all N profiles above?` before starting. `--yes` skips this and the per-profile write question.
+- If any browser being changed is running, nothing is changed: quit it and try again. `scan` and `--dry-run` work with browsers open.
+- `restore` and `--output` work on one profile at a time; name it with `--browser` and `--profile`.
 
-To clean several browsers, run the tool once for each, with that browser closed:
-
-```bash
-bookmark-organizer clean --browser chrome
-bookmark-organizer clean --browser brave
-```
-
-This removes duplicates **within** each browser. Making two browsers hold the same bookmarks is planned (see [design](design.md#sync-engine)) but not built yet.
+Making several browsers hold the same bookmarks is a separate, planned command, `sync` (see [design](design.md#sync-engine)).
 
 ### If you use Chrome Sync or Brave Sync
 
-Changes made by `clean` sync to your other devices like edits made in the browser. Removed duplicates are removed everywhere. Run the cleanup on one computer, start the browser there, and let sync carry the result to the others.
+Changes made by `dedupe` sync to your other devices like edits made in the browser. Removed duplicates are removed everywhere. Run the cleanup on one computer, start the browser there, and let sync carry the result to the others.
 
 ## Backups and restore
 
-Every `clean` and `restore` saves the current file first as `Bookmarks.<YYYYmmdd-HHMMSS>.bak` in the profile folder. Backups are never overwritten or deleted by the tool. Delete old ones yourself when you no longer need them.
+Every `dedupe` and `restore` saves the current file first as `Bookmarks.<YYYYmmdd-HHMMSS>.bak` in the profile folder. Backups are never overwritten or deleted by the tool. Delete old ones yourself when you no longer need them.
 
 With the browser quit:
 
@@ -263,12 +265,14 @@ bookmark-organizer restore --from "Bookmarks.20261204-105800.bak"
 curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/chromium/update.sh | bash
 ```
 
+From v0.3.0 you rarely need this: each command checks for a newer release and, at a terminal, asks `Update now?`. Yes installs it (SHA-256 verified) and runs your command again ([details](update.md#automatic-update-check)).
+
 `update.sh` checks that the tool is installed, then runs the installer again for the latest `main` (or `BOOKMARK_ORGANIZER_REF`), replacing the source copy and the tool environment. `BOOKMARK_ORGANIZER_REF` and `BOOKMARK_ORGANIZER_SHA256` work the same as for install. Your backups and config are not touched.
 
 Check the installed version with:
 
 ```bash
-uv tool list | grep bookmark-organizer
+bookmark-organizer --version
 ```
 
 ## Uninstall
@@ -301,9 +305,11 @@ Update with `uv tool upgrade bookmark-organizer` and remove with `uv tool uninst
 |---|---|
 | `bookmark-organizer: command not found` | `~/.local/bin` is not on your `PATH`. See [Before you start](#before-you-start), then open a new terminal. |
 | `'uv' is required but not found in PATH` | Install uv, open a new terminal, and run the installer again. |
-| `Brave is running. Quit it before changing …` | Quit the browser fully (Cmd+Q on macOS), wait a few seconds, try again. |
-| `No chrome bookmarks found for profile 'Default'` | Use `--profile` with one of the profiles listed, or pass `--browser`. |
+| `Brave is running. Quit it first; nothing was changed.` | Quit the browser fully (Cmd+Q on macOS), wait a few seconds, try again. To leave that browser out, use `--browser` for the others. |
+| `Choose a profile. More than one was found (…)` | A browser has several profiles. Add `--profile "<name>"` for one, or `--profile all` for every profile. |
+| `No Chrome bookmarks found for profile 'Work'.` | Use `--profile` with one of the profiles listed, or leave it out to use them all. |
 | `Warning: the file's stored checksum does not match its contents` | The file was edited outside the browser. Cleaning still works; the browser may renumber bookmark IDs once, which is harmless. If `scan` shows this on a file only the browser has touched, please report it. |
-| Duplicates came back after cleaning | The browser was running during `clean` (used `--allow-running`?), or sync restored them from another device that still had them. Quit the browser and run `clean` again. |
-| Something went wrong after a clean | Quit the browser and run `bookmark-organizer restore`. |
+| Duplicates came back after cleaning | The browser was running during `dedupe` (used `--allow-running`?), or sync restored them from another device that still had them. Quit the browser and run `dedupe` again. |
+| Something went wrong after `dedupe` | Quit the browser and run `bookmark-organizer restore --browser … --profile …` for that profile. |
+| `restore works on one profile at a time` | Add `--browser` and `--profile`; the message lists the profiles found. |
 | `checksum mismatch` during install | The download doesn't match the SHA-256 you gave. Don't install; check the tag and checksum. |

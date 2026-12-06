@@ -13,6 +13,7 @@ __all__ = [
     "bookmarks_path",
     "browser_for_path",
     "candidate_paths",
+    "find_profiles",
     "is_browser_running",
     "list_profiles",
     "user_data_dirs",
@@ -85,6 +86,23 @@ def list_profiles(browser: str) -> list[str]:
         for child in sorted(data_dir.iterdir()):
             if (child / "Bookmarks").is_file() and child.name not in found:
                 found.append(child.name)
+    return found
+
+
+def find_profiles(browser: str = "all", profile: str = "all") -> list[tuple[str, str, Path]]:
+    """``(browser, profile, Bookmarks path)`` for every match, in Brave, Chrome, Chromium order.
+
+    ``browser`` and ``profile`` are a name or ``"all"``. Profiles without a
+    Bookmarks file are skipped.
+    """
+    names = SUPPORTED_BROWSERS if browser == "all" else (browser,)
+    found: list[tuple[str, str, Path]] = []
+    for name in names:
+        profiles = list_profiles(name) if profile == "all" else [profile]
+        for prof in profiles:
+            path = bookmarks_path(name, prof)
+            if path is not None:
+                found.append((name, prof, path))
     return found
 
 

@@ -6,11 +6,25 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+`clean` becomes `dedupe` and works on every browser at once, and the tool now keeps itself up to date. Updating from v0.2.0: see [docs/update.md](https://github.com/digg-consulting/bookmark-organizer/blob/main/docs/update.md#updating-from-v020).
+
 ### Changed
+- **`clean` is now `dedupe`.** `clean` still works and prints a note.
+- `scan` and `dedupe` work on **every browser** by default (`--browser all`), each on its own, instead of the first browser found. A browser with one profile is used as is; if a browser has several, the command stops and asks for `--profile NAME` or `--profile all`. `--browser auto` now means `all`.
+- Before changing more than one profile, `dedupe` lists them and asks for confirmation; a summary table follows. If any browser being changed is running, nothing is changed.
+- Interactive `Q` skips the rest of the current profile only.
+- `restore` and `--output` work on one profile at a time and say so if several match.
 - Documentation for using the tool moved to the top of the repository: the user guide is now `docs/user-guide.md` and the architecture notes `docs/architecture.md`. The root README shows the main commands; `chromium/README.md` points to the root docs. The full options table is kept in one place, the user guide.
 
 ### Added
-- User guide: "Choosing the browser" (each command cleans one browser; auto-detect picks the first of Brave, Chrome, Chromium), and `--browser` in every first-run step.
+- `dedupe --yes` skips the confirmations.
+- Planned features: `sync` modes (combine, and mirror with `--from`), sorting, finding dead links (see `docs/features.md`).
+- **Update check:** every command checks GitHub for a newer release (2-second limit, silent on any error). At a terminal it asks `Update now?`; yes installs the release with its SHA-256 verified and re-runs the command. Elsewhere it prints the update command. Turn off with `--no-update-check` or `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1`.
+- `bookmark-organizer --version` (F-212).
+- Releases are published automatically when a `v*` tag is pushed: the workflow checks the tag matches the version, takes the notes from this changelog and adds the tarball's SHA-256.
+- User guide: "Choosing browsers and profiles".
 
 ## [0.2.0] - 2026-12-05
 
@@ -60,5 +74,6 @@ Initial release of the CLI.
 - Install, update and uninstall scripts with an XDG layout; install regression test (F-502).
 - CI with pytest, ruff and mypy; Actions pinned to commit SHAs.
 
-[Unreleased]: https://github.com/digg-consulting/bookmark-organizer/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/digg-consulting/bookmark-organizer/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/digg-consulting/bookmark-organizer/releases/tag/v0.3.0
 [0.2.0]: https://github.com/digg-consulting/bookmark-organizer/releases/tag/v0.2.0

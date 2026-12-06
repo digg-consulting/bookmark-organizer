@@ -1,4 +1,4 @@
-"""Detect and clean up duplicate bookmarks in Brave and Chrome."""
+"""Find and remove duplicate bookmarks and folders in Brave, Chrome and Chromium."""
 from __future__ import annotations
 
 from importlib.metadata import version

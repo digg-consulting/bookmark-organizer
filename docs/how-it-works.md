@@ -6,17 +6,19 @@ This page explains what `bookmark-organizer` does to your bookmarks, step by ste
 
 | Command | Reads | Writes | Purpose |
 |---|---|---|---|
-| `scan` | Bookmarks file | Nothing | Report duplicate links and folders, and whether the file's checksum matches |
-| `clean` | Bookmarks file | Bookmarks file (or `--output`), plus a backup | Merge duplicate folders, remove duplicate links, optionally remove empty folders |
-| `restore` | A backup | Bookmarks file, plus a backup of the file it replaces | Undo a `clean` |
+| `scan` | Bookmarks files | Nothing | Report duplicate links and folders per profile, and whether each file's checksum matches |
+| `dedupe` | Bookmarks files | Each Bookmarks file (or `--output`), plus a backup of each | Merge duplicate folders, remove duplicate links, optionally remove empty folders, inside each profile separately |
+| `restore` | A backup | Bookmarks file, plus a backup of the file it replaces | Undo a `dedupe` |
 
 ## Finding the bookmarks file
 
 Chromium-family browsers keep all bookmarks of a profile in one JSON file called `Bookmarks` inside the profile folder.
 
-1. If you pass a path (`bookmark-organizer scan ~/copy/Bookmarks`), that file is used.
-2. Otherwise `--browser` picks the browser (`auto` by default tries **Brave, then Chrome, then Chromium**) and `--profile` picks the profile folder (`Default`, `Profile 1`, …).
-3. If the profile has no bookmarks file, the error lists the profiles that do.
+1. If you pass a path (`bookmark-organizer scan ~/copy/Bookmarks`), only that file is used.
+2. Otherwise the tool looks in every browser, in the order Brave, Chrome, Chromium (`--browser` limits it to one). A browser with one profile is used as is. If a browser has several, the command stops and lists them: pick one with `--profile "Profile 1"`, or use them all with `--profile all`. `--profile NAME` uses that profile in every browser that has it.
+3. If nothing matches, the error lists the profiles that do exist.
+
+Each profile is processed on its own. `dedupe` never moves bookmarks between profiles or browsers; that's what the planned `sync` command is for.
 
 | Browser | macOS location |
 |---|---|
@@ -26,13 +28,18 @@ Chromium-family browsers keep all bookmarks of a profile in one JSON file called
 
 The code also has Linux (`~/.config/...`) and Windows (`%LOCALAPPDATA%\...`) locations, kept for later; those platforms aren't supported yet.
 
-## The `clean` pipeline
+## The `dedupe` pipeline
 
 ```mermaid
 flowchart TD
-    A[Resolve file<br/>path / browser / profile] --> B{Browser running<br/>and writing to its file?}
-    B -- yes --> X[Stop with an error<br/>use --output or quit the browser]
-    B -- no / dry run --> C[Load + validate JSON<br/>warn if checksum mismatches]
+    A0[Find profiles<br/>path / browser / profile] --> B{Any browser being<br/>changed running?}
+    B -- yes --> X[Stop before any change<br/>name the browsers to quit]
+    B -- no / dry run --> P{More than one profile?}
+    P -- yes --> Q{Confirm: dedupe all N?}
+    Q -- no --> Z0[Stop. Nothing changed]
+    Q -- yes --> C
+    P -- no --> C
+    C[For each profile:<br/>load + validate JSON<br/>warn if checksum mismatches]
     C --> D[Build trees:<br/>bookmark_bar · other · synced]
     D --> E[1. Folders: group duplicates<br/>merge or delete per decision]
     E --> F[2. Links: group duplicates<br/>in the merged tree, keep one]
@@ -44,15 +51,18 @@ flowchart TD
     J -- no --> Z[Discard]
     J -- yes --> K[Timestamped backup]
     K --> L[Recompute checksum<br/>atomic write]
+    L --> S[Next profile, then summary table]
+    Y --> S
+    Z --> S
 ```
 
 Folders are handled **before** links on purpose: merging two `Recipes` folders can put two copies of the same link side by side, and the link step then catches them.
 
-If you press `Q` during the interactive prompts, the remaining groups are skipped, and the changes chosen so far are still offered for writing.
+If you press `Q` during the interactive prompts, the remaining groups of that profile are skipped, the changes chosen so far are still offered for writing, and the next profile starts normally.
 
 ## Why the browser must be closed
 
-A running browser keeps its bookmarks in memory, saves them back to the file a few seconds after any change and when it quits, and never re-reads the file. A `clean` done while it runs is invisible to the browser and gets overwritten, and sync keeps spreading the old bookmarks. So `clean` and `restore` refuse to write while the browser is running; `scan`, `--dry-run` and `--output` to another file are fine.
+A running browser keeps its bookmarks in memory, saves them back to the file a few seconds after any change and when it quits, and never re-reads the file. A `dedupe` done while it runs is invisible to the browser and gets overwritten, and sync keeps spreading the old bookmarks. So `dedupe` and `restore` refuse to write while the browser is running (with several browsers, `dedupe` checks them all first and changes nothing if any is open); `scan`, `--dry-run` and `--output` to another file are fine.
 
 On macOS, quit with **Cmd+Q**: closing the window leaves the app running.
 
@@ -96,7 +106,7 @@ Non-web URLs (`chrome://`, `javascript:`, `file://`) are compared almost as-is.
 
 A folder is never grouped with its own subfolder (`Work` and `Work/Work`), because merging a folder into its own child would detach the whole subtree.
 
-`scan` and interactive `clean` show every same-name folder. `clean --auto` is more careful and only merges folders that are in the same place. It ignores the bookmark root and any folder named "Imported…" (which browsers create on import), then requires one folder's path to end with the other's:
+`scan` and interactive `dedupe` show every same-name folder. `dedupe --auto` is more careful and only merges folders that are in the same place. It ignores the bookmark root and any folder named "Imported…" (which browsers create on import), then requires one folder's path to end with the other's:
 
 | Folders | `--auto` |
 |---|---|
@@ -104,7 +114,7 @@ A folder is never grouped with its own subfolder (`Work` and `Work/Work`), becau
 | `Bar/Fitness/Health` and `Bar/Imported/Health` | merged |
 | `Bar/FA/Training` and `Bar/Investing/Trading/Training` | kept apart (reported as "Kept separate") |
 
-Run `clean` without `--auto` to merge folders that `--auto` keeps apart.
+Run `dedupe` without `--auto` to merge folders that `--auto` keeps apart.
 
 ## What happens to duplicate folders
 
@@ -156,8 +166,8 @@ The file has a `checksum` field: an MD5 over every node, walked depth-first thro
 
 ## Interaction with browser sync
 
-If Chrome Sync or Brave Sync is on, the cleaned file is treated like edits you made in the browser: removed duplicates are removed on your other devices too. GUIDs are preserved, so sync recognizes the remaining bookmarks as the same ones. If duplicates reappear after cleaning, another device probably still had them and synced them back; run `clean` again after sync settles.
+If Chrome Sync or Brave Sync is on, the cleaned file is treated like edits you made in the browser: removed duplicates are removed on your other devices too. GUIDs are preserved, so sync recognizes the remaining bookmarks as the same ones. If duplicates reappear after cleaning, another device probably still had them and synced them back; run `dedupe` again after sync settles.
 
 ## What the tool never touches
 
-History, passwords, cookies, extensions, settings, other profiles, and Chrome's own `Bookmarks.bak`. It does not use the network.
+History, passwords, cookies, extensions, settings, and Chrome's own `Bookmarks.bak`. It only changes the `Bookmarks` files of the profiles it lists before starting. Its only network use is one request to GitHub for the latest release, to offer updates; your bookmarks never leave your Mac.
