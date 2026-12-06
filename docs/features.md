@@ -52,11 +52,11 @@ _Last updated: 2026-12-05._
 | F-207 | `--dry-run` with full change table | ✅ | 0.2.0 | |
 | F-208 | `--output` to write a copy | ✅ | 0.1.0 | |
 | F-209 | Explicit file path argument | ✅ | 0.1.0 | |
-| F-210 | Find browsers and profiles; `--browser` and `--profile` | ✅ | 0.1.0 / 0.2.0 / next | Next: every browser by default (not the first found); `--profile` needed only when a browser has several (`NAME` or `all`) |
+| F-210 | Find browsers and profiles; `--browser` and `--profile` | ✅ | 0.1.0 / 0.2.0 / 0.3.0 | 0.3.0: every browser by default (not the first found); `--profile` needed only when a browser has several (`NAME` or `all`) |
 | F-211 | Backup retention / pruning (`restore --prune --keep N`) | 📋 | | Backups currently accumulate forever |
-| F-212 | `--version` flag | 📋 | | Today: `uv tool list` |
+| F-212 | `--version` flag | ✅ | 0.3.0 | |
 | F-213 | Config file for default options (in the reserved config folder) | 💡 | | |
-| F-214 | Several browsers and profiles in one run, with a confirmation first and a summary after; `--yes` | ✅ | next | |
+| F-214 | Several browsers and profiles in one run, with a confirmation first and a summary after; `--yes` | ✅ | 0.3.0 | |
 
 ## 3xx: More browsers
 
@@ -98,6 +98,8 @@ _Last updated: 2026-12-05._
 | F-503 | Dependencies pinned to `uv.lock` on install | ✅ | 0.2.0 | |
 | F-504 | Windows support: PowerShell installer, tested paths and process check | ⏸ | | Paths and `tasklist` check already in code |
 | F-507 | Linux support: tested paths, Flatpak/Snap locations and process names | ⏸ | | Paths and `pgrep` check already in code; CI runs unit tests on Ubuntu |
+| F-508 | Update check on every run; asks to update, verifies SHA-256, re-runs the command | ✅ | 0.3.0 | `--no-update-check` / `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1` |
+| F-509 | Release workflow: push a `v*` tag, release published with changelog notes and SHA-256 | ✅ | 0.3.0 | `.github/workflows/release.yml` |
 | F-505 | Publish to PyPI (`uv tool install bookmark-organizer`) | 💡 | | |
 | F-506 | Homebrew formula | 💡 | | |
 | ❌ | LinkedIn extension | ❌ | | Moved out of this repo (branch `archive/linkedin-extension`) |

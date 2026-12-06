@@ -90,7 +90,7 @@ echo "==> Installing CLI on PATH (uv tool install)"
 uv tool uninstall "${CLI_NAME}" >/dev/null 2>&1 || true
 uv tool install --force --quiet --constraints constraints.txt .
 [ -x "${CLI_BIN}" ] || die "expected executable at ${CLI_BIN} after uv tool install"
-"${CLI_BIN}" --help >/dev/null 2>&1 || die "installed CLI failed to run"
+BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1 "${CLI_BIN}" --version >/dev/null 2>&1 || die "installed CLI failed to run"
 
 echo ""
 echo "==> Installed ${CLI_BIN}"

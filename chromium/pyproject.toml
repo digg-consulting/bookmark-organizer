@@ -1,6 +1,6 @@
 [project]
 name = "bookmark-organizer"
-version = "0.2.0"
+version = "0.3.0"
 description = "CLI utility to find and clean up duplicate bookmarks and folders in Brave, Chrome and Chromium"
 readme = "README.md"
 license = { text = "MIT" }

@@ -87,7 +87,7 @@ The installer pins users to `uv.lock`, so a dependency change only reaches users
 
 1. Make sure `main` is green and [todo.md](todo.md) has nothing blocking for the release.
 2. Bump `version` in `chromium/pyproject.toml` and run `uv lock`.
-3. Move the `Unreleased` section in [CHANGELOG.md](../CHANGELOG.md) under the new version with today's date.
+3. Move the `Unreleased` section in [CHANGELOG.md](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, and update the version-pinned examples in [install.md](install.md), [update.md](update.md) and the [user guide](user-guide.md).
 4. Merge, then tag and push:
 
     ```bash
@@ -95,12 +95,6 @@ The installer pins users to `uv.lock`, so a dependency change only reaches users
     git push origin vX.Y.Z
     ```
 
-5. Compute the tarball checksum:
-
-    ```bash
-    curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/vX.Y.Z.tar.gz | shasum -a 256
-    ```
-
-6. Create the GitHub release with the changelog section, the SHA-256 and the pinned install command.
-7. Update version-pinned examples in [install.md](install.md), [update.md](update.md) and the [user guide](user-guide.md).
-8. Install the release on a clean machine (or a temporary `HOME`) and run `scan` against a real profile.
+5. The **Release** workflow (`.github/workflows/release.yml`) runs on the tag. It stops if the tag doesn't match `pyproject.toml` or the changelog has no section for the version; otherwise it publishes the GitHub release with that section plus the source tarball's SHA-256.
+6. Installed copies offer the new version on their next run (the update check reads the latest release and its SHA-256).
+7. Install the release on a clean machine (or a temporary `HOME`) and run `scan` against a real profile.

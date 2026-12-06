@@ -1,5 +1,18 @@
 # Update
 
+## Automatic update check
+
+Every command first asks GitHub whether a newer release exists. This takes at most 2 seconds; with no network, or any error, it says nothing and the command runs as usual.
+
+When a newer release exists:
+
+- **At a terminal**, you're asked `Update now? [y/n] (y)`. Yes downloads that release, checks it against the SHA-256 in its release notes, reinstalls the tool, and runs your command again with the new version. No continues with the version you have.
+- **In a script or pipe**, or when the tool wasn't installed with the installer, it prints the update command instead of asking.
+
+To turn the check off for one run, add `--no-update-check` before the command (`bookmark-organizer --no-update-check scan`). To turn it off always, set `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1`, e.g. in `~/.zshrc`. The check sends nothing about you or your bookmarks: it is one anonymous request for the latest release.
+
+v0.2.0 doesn't have this check, so update from v0.2.0 by hand once (below).
+
 ## Update to the latest version
 
 ```bash
@@ -9,8 +22,8 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
 ## Update to a specific release (recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.2.0/chromium/update.sh \
-  | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<sha256> bash
+curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.3.0/chromium/update.sh \
+  | BOOKMARK_ORGANIZER_REF=v0.3.0 BOOKMARK_ORGANIZER_SHA256=<sha256> bash
 ```
 
 Get the SHA-256 from the release notes, or compute it as shown in [install.md](install.md#option-2-a-specific-release-verified-recommended).
@@ -34,8 +47,10 @@ It accepts the same settings as the installer (`BOOKMARK_ORGANIZER_REF`, `BOOKMA
 ## Check which version is installed
 
 ```bash
-uv tool list | grep bookmark-organizer
+bookmark-organizer --version
 ```
+
+(Before v0.3.0, use `uv tool list | grep bookmark-organizer`.)
 
 ## Roll back to an earlier version
 
@@ -47,6 +62,26 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
 ```
 
 Rolling back the tool doesn't change your bookmarks. To undo a `dedupe`, use `bookmark-organizer restore` (see [the user guide](user-guide.md#backups-and-restore)).
+
+## Updating from v0.2.0
+
+Run the update once by hand; from v0.3.0 on the tool offers updates itself:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/chromium/update.sh | bash
+```
+
+What changes for you:
+
+| v0.2.0 | v0.3.0 |
+|---|---|
+| `bookmark-organizer clean` | `bookmark-organizer dedupe` (`clean` still works and says so) |
+| Without `--browser`, only the first browser found (Brave, then Chrome, then Chromium) | Without `--browser`, every browser; it lists them and asks before changing more than one |
+| `--profile` defaulted to `Default` | A browser with one profile needs nothing; with several, pass `--profile NAME` or `--profile all` |
+| `Q` in the prompts stopped the whole run | `Q` stops the current profile; the next one starts normally |
+| No version flag, no update check | `--version`; an update check on every run ([above](#automatic-update-check)) |
+
+Scripts that ran `clean --browser chrome --auto` keep working. Scripts that relied on the default browser should add `--browser`, and `--yes` if they shouldn't be asked to confirm.
 
 ## Updating from before v0.2.0
 

@@ -57,11 +57,11 @@ Installing from `main` gets whatever is on the main branch at that moment. For a
 
 ```bash
 # 1. Get the tarball's checksum (or copy it from the release notes)
-curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.2.0.tar.gz | shasum -a 256
+curl -fsSL https://github.com/digg-consulting/bookmark-organizer/archive/v0.3.0.tar.gz | shasum -a 256
 
 # 2. Install that exact version; the installer aborts if the checksum differs
-curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.2.0/chromium/install.sh \
-  | BOOKMARK_ORGANIZER_REF=v0.2.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
+curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/v0.3.0/chromium/install.sh \
+  | BOOKMARK_ORGANIZER_REF=v0.3.0 BOOKMARK_ORGANIZER_SHA256=<checksum from step 1> bash
 ```
 
 ### What the installer does, step by step
@@ -98,7 +98,7 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
 
 Dependencies installed into the tool environment (pinned by `uv.lock`): `typer` and `rich`, plus their dependencies `annotated-doc`, `shellingham`, `markdown-it-py`, `mdurl` and `pygments` (and `colorama` on Windows).
 
-Nothing is installed system-wide, no background service is set up, and the tool makes **no network requests** when you run it. Only the installer and updater use the network (GitHub and PyPI).
+Nothing is installed system-wide and no background service is set up. When you run it, the tool makes one network request: it asks GitHub for the latest release, to offer updates ([details](update.md#automatic-update-check); turn off with `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1`). Your bookmarks never leave your Mac. The installer and updater download from GitHub and PyPI.
 
 ### Files the tool reads and writes
 
@@ -219,6 +219,8 @@ bookmark-organizer dedupe ~/Downloads/Bookmarks          # work on a copied Book
 | `--backup/--no-backup` | dedupe | Back up before writing (default: on) |
 | `--allow-running` | dedupe, restore | Write even if a browser seems to be running (not recommended) |
 | `--list`, `--from FILE` | restore | List backups, or restore a specific one |
+| `--version` | (before the command) | Show the version and exit |
+| `--no-update-check` | (before the command) | Skip the update check for this run, e.g. `bookmark-organizer --no-update-check scan` |
 
 `clean`, the name of `dedupe` in v0.2.0, still works. `--browser auto` from v0.2.0 now means `all`.
 
@@ -263,12 +265,14 @@ bookmark-organizer restore --from "Bookmarks.20261204-105800.bak"
 curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/chromium/update.sh | bash
 ```
 
+From v0.3.0 you rarely need this: each command checks for a newer release and, at a terminal, asks `Update now?`. Yes installs it (SHA-256 verified) and runs your command again ([details](update.md#automatic-update-check)).
+
 `update.sh` checks that the tool is installed, then runs the installer again for the latest `main` (or `BOOKMARK_ORGANIZER_REF`), replacing the source copy and the tool environment. `BOOKMARK_ORGANIZER_REF` and `BOOKMARK_ORGANIZER_SHA256` work the same as for install. Your backups and config are not touched.
 
 Check the installed version with:
 
 ```bash
-uv tool list | grep bookmark-organizer
+bookmark-organizer --version
 ```
 
 ## Uninstall

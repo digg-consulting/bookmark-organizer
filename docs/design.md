@@ -18,13 +18,13 @@ Most people who use more than one browser, or have used one browser for years, e
 | A CLI that works while the browser is closed ([why](why-close-the-browser.md)) | A browser extension or a background daemon |
 | Dedup, merge, restore, cross-browser sync | Tagging, dead-link checking, AI categorization (see ideas in [features.md](features.md)) |
 
-The tool makes **no network requests** at run time. Only the installer and updater talk to GitHub and PyPI.
+At run time the tool makes one network request: it asks GitHub for the latest release, to offer updates (opt-out). Bookmarks never leave the machine. The installer and updater talk to GitHub and PyPI.
 
 ## Status
 
 | Area | Status |
 |---|---|
-| Chromium family (Brave, Chrome, Chromium): scan, dedupe, restore | ✅ Working, released in v0.2.0 |
+| Chromium family (Brave, Chrome, Chromium): scan, dedupe, restore | ✅ Working, v0.3.0 |
 | Firefox, Safari, DuckDuckGo | 📋 Planned, after the Chromium tool is stable |
 | Cross-browser sync | 📋 Planned, needs the browser-neutral model |
 | X (Twitter) bookmarks | 💡 Placeholder in `x/` |
@@ -112,7 +112,7 @@ These hold for every browser and every future feature:
 5. **Writes are atomic.** Temp file + fsync + rename, so a crash leaves the original intact.
 6. **Respect the browser's own integrity checks and sync metadata.** Keep IDs, GUIDs and sync fields; recompute checksums.
 7. **Conservative matching by default, looser on request.** Two bookmarks are duplicates only when they load the same page, unless the user opts into looser rules.
-8. **Local and offline.** No telemetry, no network at run time.
+8. **Local.** No telemetry; bookmarks never leave the machine. The only network use at run time is the update check, which is anonymous, has a 2-second limit, fails silently and can be turned off.
 
 ## Target architecture: multi-browser and sync
 
@@ -225,4 +225,6 @@ Each browser's **own** cloud sync (Chrome Sync, Brave Sync, Firefox Sync, iCloud
 | 2026-12-05 | Support macOS only; defer Linux and Windows but keep their path/process tables in the code | The maintainer and users are on macOS; keeping the per-OS framework makes later support cheap |
 | 2026-12-05 | Rename `clean` to `dedupe` (`clean` kept as an alias) | Says what it does; "clean" sounded like it could clear other data |
 | 2026-12-05 | `scan` and `dedupe` default to every browser, with a confirmation before changing more than one profile. A browser with several profiles needs `--profile` (a name or `all`); the same rule will apply to `sync` | Auto-detecting only the first browser silently skipped the others; picking profiles is left to the user so work and personal profiles are never mixed by default, and both commands behave the same |
+| 2026-12-05 | Check for a newer release on every run and offer to install it (SHA-256 verified, then re-run); opt-out flag and env var | Keep users current without them having to remember; asking first keeps the user in control |
+| 2026-12-05 | Publish releases from a GitHub Actions workflow on `v*` tags | One command to release; the SHA-256 the update check relies on is always in the notes |
 | 2026-12-05 | Keep `dedupe` (inside each browser) and `sync` (between browsers) as separate commands; `sync` = combine, `sync --from` = mirror onto every other browser (no `--to`) | Different intents: "everything everywhere" vs "this browser is the source of truth, deletions included" |

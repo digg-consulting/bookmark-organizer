@@ -13,6 +13,8 @@ import pytest
 # Fix it before the CLI modules are imported so assertions on output don't depend
 # on the terminal (or CI runner) the tests happen to run in.
 os.environ["COLUMNS"] = "200"
+# Never reach GitHub from the test suite; tests of the update check unset this.
+os.environ["BOOKMARK_ORGANIZER_NO_UPDATE_CHECK"] = "1"
 
 
 @pytest.fixture

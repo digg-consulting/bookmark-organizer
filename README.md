@@ -17,7 +17,9 @@ Requires [uv](https://docs.astral.sh/uv/) (`brew install uv`).
 curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/main/chromium/install.sh | bash
 ```
 
-To install a specific release and verify the download, see [docs/install.md](docs/install.md). To update or remove the tool: [update](docs/update.md) · [uninstall](docs/uninstall.md).
+To install a specific release and verify the download, see [docs/install.md](docs/install.md).
+
+**Updates:** from v0.3.0, each run checks for a newer release and asks `Update now?`; yes installs it (SHA-256 verified) and re-runs your command. Turn it off with `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1` ([details](docs/update.md#automatic-update-check)). From v0.2.0, update once by hand: [update](docs/update.md#updating-from-v020) · [uninstall](docs/uninstall.md).
 
 ## Usage
 

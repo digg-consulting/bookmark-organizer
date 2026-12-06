@@ -170,4 +170,4 @@ If Chrome Sync or Brave Sync is on, the cleaned file is treated like edits you m
 
 ## What the tool never touches
 
-History, passwords, cookies, extensions, settings, other profiles, and Chrome's own `Bookmarks.bak`. It does not use the network.
+History, passwords, cookies, extensions, settings, and Chrome's own `Bookmarks.bak`. It only changes the `Bookmarks` files of the profiles it lists before starting. Its only network use is one request to GitHub for the latest release, to offer updates; your bookmarks never leave your Mac.

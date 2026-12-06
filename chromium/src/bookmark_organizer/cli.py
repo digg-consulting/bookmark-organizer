@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.prompt import Confirm
 from rich.table import Table
 
+from . import __version__
 from .browsers import (
     SUPPORTED_BROWSERS,
     browser_for_path,
@@ -35,6 +36,7 @@ from .parser import (
     load_bookmarks,
 )
 from .reporter import print_changes, print_duplicate_folders, print_duplicate_links
+from .updates import check_for_update
 from .writer import backup_file, list_backups, restore_backup, write_bookmarks
 
 __all__ = ["app"]
@@ -44,6 +46,27 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 console = Console()
+
+
+def _print_version(value: bool) -> None:
+    if value:
+        console.print(f"bookmark-organizer {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: bool = typer.Option(
+        False, "--version", callback=_print_version, is_eager=True, help="Show the version and exit"
+    ),
+    no_update_check: bool = typer.Option(
+        False,
+        "--no-update-check",
+        help="Don't check GitHub for a newer release (or set BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1)",
+    ),
+) -> None:
+    if not no_update_check:
+        check_for_update(__version__)
 
 
 class FolderMatch(str, Enum):

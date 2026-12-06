@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v0.3.0 to publish a GitHub release:
+#   git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
+# The tag must match chromium/pyproject.toml and CHANGELOG.md must have a
+# "## [0.3.0]" section. The release notes are that section plus the SHA-256 of
+# the source tarball, which the installer and the tool's update check verify.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+
+      - name: Check the tag matches the package version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' chromium/pyproject.toml | head -1)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match chromium/pyproject.toml version ${version}"
+            exit 1
+          fi
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="[${version}]" 'index($0, "## " v) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no '## [${version}]' section"
+            exit 1
+          fi
+
+      - name: Add the source tarball's SHA-256
+        run: |
+          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/archive/${GITHUB_REF_NAME}.tar.gz" -o source.tar.gz
+          sha="$(sha256sum source.tar.gz | cut -d' ' -f1)"
+          printf '\n**Tarball SHA-256** (for `BOOKMARK_ORGANIZER_SHA256`): `%s`\n' "${sha}" >> notes.md
+          cat notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file notes.md --verify-tag

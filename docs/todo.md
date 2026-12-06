@@ -22,14 +22,15 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 
 ## Next: v0.2.x polish
 
-- [ ] **T-101** Add `--version` (F-212).
+- [x] **T-101** Add `--version` (F-212) (2026-12-05).
 - [ ] **T-102** Backup retention: `restore --prune --keep N` (F-211).
 - [ ] **T-103** Run the unit tests on macOS in CI (the supported platform), not only the install test; add a Python 3.10 / 3.13 matrix. Keep the Ubuntu job as a cheap portability check.
 - [ ] **T-105** Check running-browser detection against macOS helper processes (e.g. a browser that's quit but still has a helper running).
-- [ ] **T-106** Tidy `pyproject.toml`: drop the duplicate `[project.optional-dependencies] dev` (the `[dependency-groups]` one is what `uv` uses); fix the package docstring in `__init__.py` (mentions only Brave and Chrome).
+- [ ] **T-106** Tidy `pyproject.toml`: drop the duplicate `[project.optional-dependencies] dev` (the `[dependency-groups]` one is what `uv` uses). (The `__init__.py` docstring is fixed.)
 - [x] **T-107** One options table, in [user-guide.md](user-guide.md); `chromium/README.md` now just points to the root docs (2026-12-05).
 - [ ] **T-108** Add Edge / Vivaldi / Opera macOS paths and process names (F-110), with tests.
 - [x] **T-109** Rename `clean` to `dedupe`; every browser and profile by default with a confirmation and summary; `--yes` (F-214) (2026-12-05).
+- [ ] **T-111** Release v0.3.0: after merging, `git tag -a v0.3.0 -m v0.3.0 && git push origin v0.3.0`; the release workflow does the rest.
 - [x] **T-110** Profiles in `sync`: same rule as `dedupe`, `--profile` needed when a browser has several (F-407) (2026-12-05).
 
 ## Later: v0.3+ multi-browser and sync
