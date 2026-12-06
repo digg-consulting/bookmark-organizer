@@ -1,0 +1,97 @@
+name: Release
+
+# Publishes a GitHub release for the version in chromium/pyproject.toml.
+#
+# Normal path: merge a pull request that bumps the version and adds a dated
+# "## [X.Y.Z] - YYYY-MM-DD" section to CHANGELOG.md. On the push to main this
+# workflow sees that release vX.Y.Z doesn't exist, creates the tag on the
+# merged commit and publishes the release. Pushes that don't change the
+# version do nothing. Pushing a vX.Y.Z tag by hand also works.
+#
+# The release notes are the changelog section plus the SHA-256 of the source
+# tarball, which the installer and the tool's update check verify.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only ever release from main or a version tag, never from another branch.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version and whether it's already released
+        id: version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' chromium/pyproject.toml | head -1)"
+          tag="v${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match chromium/pyproject.toml version ${version}"
+            exit 1
+          fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; nothing to do."
+            echo "publish=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          heading="$(grep -m1 "^## \[${VERSION}\]" CHANGELOG.md || true)"
+          if ! printf '%s' "${heading}" | grep -Eq '[0-9]{4}-[0-9]{2}-[0-9]{2}'; then
+            echo "::error::CHANGELOG.md needs a dated '## [${VERSION}] - YYYY-MM-DD' section"
+            exit 1
+          fi
+          awk -v v="[${VERSION}]" 'index($0, "## " v) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
+
+      - name: Create the tag if it doesn't exist
+        if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} exists."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "${TAG}" -m "${TAG}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${TAG}"
+          fi
+
+      - name: Add the source tarball's SHA-256
+        if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 "https://github.com/${GITHUB_REPOSITORY}/archive/${TAG}.tar.gz" -o source.tar.gz
+          sha="$(sha256sum source.tar.gz | cut -d' ' -f1)"
+          printf '\n**Tarball SHA-256** (for `BOOKMARK_ORGANIZER_SHA256`): `%s`\n' "${sha}" >> notes.md
+          cat notes.md
+
+      - name: Publish the release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "${TAG}" --title "${TAG}" --notes-file notes.md --verify-tag
