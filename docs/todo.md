@@ -12,10 +12,10 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [ ] **T-002** Run the install test locally on macOS (`uv run pytest tests/test_install.py`).
 - [ ] **T-003** Manual verification on a real **Brave** profile (browser closed):
   - [ ] `scan` prints **Checksum verified** (confirms the checksum algorithm, F-202)
-  - [ ] `clean --dry-run` lists changes and writes nothing
-  - [ ] `clean`, then start Brave: bookmarks load, IDs not renumbered, no duplicates come back via sync
+  - [ ] `dedupe --dry-run` lists changes and writes nothing
+  - [ ] `dedupe`, then start Brave: bookmarks load, IDs not renumbered, no duplicates come back via sync
   - [ ] `restore` brings back the previous file
-- [ ] **T-004** Repeat T-003 on **Chrome** (and Chromium if installed). Done 2026-12-05 on a copy of a real Chrome file: checksum verified, dry-run writes nothing, `clean --auto` loses no bookmarks, `restore` is byte-exact. Left: `clean` on the live profile, then start Chrome.
+- [ ] **T-004** Repeat T-003 on **Chrome** (and Chromium if installed). Done 2026-12-05 on a copy of a real Chrome file: checksum verified, dry-run writes nothing, `dedupe --auto` loses no bookmarks, `restore` is byte-exact. Left: `dedupe` on the live profile, then start Chrome.
 - [x] **T-005** Open the PR `stabilize-chromium` → `main`; CI green on Ubuntu and macOS.
 - [x] **T-006** After merge: tag `v0.2.0`, compute the tarball SHA-256, publish release notes from [CHANGELOG.md](../CHANGELOG.md) including the SHA-256 and the **old install URL no longer works** notice.
 - [x] **T-007** Update the version-pinned examples in the docs if the tag isn't `v0.2.0`.
@@ -29,6 +29,8 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [ ] **T-106** Tidy `pyproject.toml`: drop the duplicate `[project.optional-dependencies] dev` (the `[dependency-groups]` one is what `uv` uses); fix the package docstring in `__init__.py` (mentions only Brave and Chrome).
 - [x] **T-107** One options table, in [user-guide.md](user-guide.md); `chromium/README.md` now just points to the root docs (2026-12-05).
 - [ ] **T-108** Add Edge / Vivaldi / Opera macOS paths and process names (F-110), with tests.
+- [x] **T-109** Rename `clean` to `dedupe`; every browser and profile by default with a confirmation and summary; `--yes` (F-214) (2026-12-05).
+- [ ] **T-110** Decide which profiles take part in `sync` (F-407) before building it.
 
 ## Later: v0.3+ multi-browser and sync
 
@@ -40,8 +42,10 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [ ] **T-304** Implement Firefox adapter (F-301).
 - [ ] **T-305** Implement Safari adapter (F-302).
 - [ ] **T-306** Implement DuckDuckGo adapter or HTML import/export fallback (F-303, F-304).
-- [ ] **T-401** Sync: `mirror` (F-401), then `merge` (F-402), each with dry-run plans (F-405).
+- [ ] **T-401** Sync for Brave, Chrome, Chromium: `sync --from A [--to B,C]` (mirror, F-401), then `sync` (combine, F-402), each with dry-run plans and a confirmation (F-405, F-406). These browsers share one file format, so this doesn't have to wait for the adapter refactor.
 - [ ] **T-402** Sync: snapshot-based two-way sync and conflict handling (F-403, F-404).
+- [ ] **T-601** Sorting (F-601): design the sort keys and scope, then build with dry-run and backups.
+- [ ] **T-602** Dead links (F-602): opt-in network check, rate-limited, report first; then remove or move to a folder.
 
 ## Deferred: Linux and Windows
 

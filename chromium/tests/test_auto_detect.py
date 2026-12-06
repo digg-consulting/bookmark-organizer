@@ -70,3 +70,18 @@ def test_browser_for_path(home: Path) -> None:
     live = _touch(home / "Library/Application Support/BraveSoftware/Brave-Browser/Default/Bookmarks")
     assert browsers.browser_for_path(live) == "brave"
     assert browsers.browser_for_path(home / "elsewhere.json") is None
+
+
+def test_find_profiles_all_and_filtered(home: Path) -> None:
+    b = _touch(home / "Library/Application Support/BraveSoftware/Brave-Browser/Default/Bookmarks")
+    c1 = _touch(home / "Library/Application Support/Google/Chrome/Default/Bookmarks")
+    c2 = _touch(home / "Library/Application Support/Google/Chrome/Profile 2/Bookmarks")
+    (home / "Library/Application Support/Google/Chrome/Guest Profile").mkdir()  # no Bookmarks
+    assert browsers.find_profiles() == [
+        ("brave", "Default", b),
+        ("chrome", "Default", c1),
+        ("chrome", "Profile 2", c2),
+    ]
+    assert browsers.find_profiles("chrome", "Profile 2") == [("chrome", "Profile 2", c2)]
+    assert browsers.find_profiles("all", "Default") == [("brave", "Default", b), ("chrome", "Default", c1)]
+    assert browsers.find_profiles("chromium") == []

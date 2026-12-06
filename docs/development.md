@@ -15,7 +15,7 @@ Work on a **copy** of a real `Bookmarks` file, or pass `--output`, while develop
 
 ```bash
 cp ~/Library/Application\ Support/BraveSoftware/Brave-Browser/Default/Bookmarks /tmp/Bookmarks
-./bookmark-organizer clean /tmp/Bookmarks --dry-run
+./bookmark-organizer dedupe /tmp/Bookmarks --dry-run
 ```
 
 ## Checks
@@ -47,7 +47,7 @@ BOOKMARK_ORGANIZER_SOURCE="$PWD" FORCE_INSTALL=1 bash install.sh
 | `test_writer.py` | Field preservation, atomic writes, backups |
 | `test_checksum.py` | Chromium checksum algorithm |
 | `test_auto_detect.py` | Browser paths, profiles, auto-detect |
-| `test_cli.py` | End-to-end `scan` / `clean` / `restore` |
+| `test_cli.py` | End-to-end `scan` / `dedupe` / `restore` |
 | `test_install.py` | Installer into a temporary home |
 
 Shared fixtures are in `conftest.py` and `helpers.py`. Every bug fix gets a regression test.

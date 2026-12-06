@@ -10,9 +10,9 @@ _Last updated: 2026-12-05._
 
 ## Browser support
 
-| Browser | Read / scan | Clean | Restore | Sync | Platforms | Notes |
+| Browser | Read / scan | Dedupe | Restore | Sync | Platforms | Notes |
 |---|---|---|---|---|---|---|
-| Brave | ✅ | ✅ | ✅ | 📋 | macOS | Auto-detected first. Linux/Windows paths in code, untested |
+| Brave | ✅ | ✅ | ✅ | 📋 | macOS | Linux/Windows paths in code, untested |
 | Chrome | ✅ | ✅ | ✅ | 📋 | macOS | Linux/Windows paths in code, untested |
 | Chromium | ✅ | ✅ | ✅ | 📋 | macOS | Linux/Windows paths in code, untested |
 | Edge, Vivaldi, Opera | 💡 | 💡 | 💡 | 💡 | — | Same file format; mostly new paths (F-110) |
@@ -26,8 +26,8 @@ _Last updated: 2026-12-05._
 | ID | Feature | Status | Version | Notes |
 |---|---|---|---|---|
 | F-101 | `scan`: report duplicate links and folders (read-only) | ✅ | 0.1.0 | |
-| F-102 | `clean`: interactive per-group decisions (`K/S/D/A/M/Q`) | ✅ | 0.1.0 | |
-| F-103 | `clean --auto`: keep first, merge folders | ✅ | 0.1.0 / 0.2.0 | 0.2.0: `--auto` merges instead of deleting |
+| F-102 | `dedupe` (`clean` until 0.2.0): interactive per-group decisions (`K/S/D/A/M/Q`) | ✅ | 0.1.0 | Renamed after 0.2.0; `clean` kept as an alias |
+| F-103 | `dedupe --auto`: keep first, merge folders | ✅ | 0.1.0 / 0.2.0 | 0.2.0: `--auto` merges instead of deleting, only folders in the same place |
 | F-104 | Duplicate folder merge (recursive, case-insensitive) | ✅ | 0.2.0 | |
 | F-105 | Folders first, then links in the merged tree | ✅ | 0.2.0 | |
 | F-106 | `--folder-match name\|path` | ✅ | 0.2.0 | |
@@ -52,11 +52,11 @@ _Last updated: 2026-12-05._
 | F-207 | `--dry-run` with full change table | ✅ | 0.2.0 | |
 | F-208 | `--output` to write a copy | ✅ | 0.1.0 | |
 | F-209 | Explicit file path argument | ✅ | 0.1.0 | |
-| F-210 | Browser auto-detection (Brave → Chrome → Chromium) and `--profile` | ✅ | 0.1.0 / 0.2.0 | `--profile` added in 0.2.0 |
+| F-210 | Find browsers and profiles; `--browser` and `--profile` | ✅ | 0.1.0 / 0.2.0 / next | Next: default is every profile of every browser (`all`), not the first browser found |
 | F-211 | Backup retention / pruning (`restore --prune --keep N`) | 📋 | | Backups currently accumulate forever |
 | F-212 | `--version` flag | 📋 | | Today: `uv tool list` |
 | F-213 | Config file for default options (in the reserved config folder) | 💡 | | |
-| F-214 | Process all profiles in one run (`--all-profiles`) | 💡 | | |
+| F-214 | All browsers and profiles in one run, with a confirmation first and a summary after; `--yes` | ✅ | next | Default for `scan` and `dedupe` |
 
 ## 3xx: More browsers
 
@@ -70,13 +70,24 @@ _Last updated: 2026-12-05._
 
 ## 4xx: Cross-browser sync
 
+`dedupe` works inside each browser. `sync` makes browsers hold the same bookmarks. See [design.md](design.md#sync-engine).
+
 | ID | Feature | Status | Version | Notes |
 |---|---|---|---|---|
-| F-401 | `mirror --from A --to B,C` (one-way) | 📋 | | First sync mode |
-| F-402 | `merge A B C` (union, then dedup, never deletes) | 📋 | | |
-| F-403 | Two-way / three-way sync with deletion propagation | 📋 | | Needs last-synced snapshots |
+| F-401 | `sync --from A [--to B,C]`: mirror; A is the primary, targets become exact copies | 📋 | | Carries deletions from A. Removes anything only in the targets (backed up). `--to` defaults to every other browser |
+| F-402 | `sync`: combine; every browser gets everything any of them has, then dedupe | 📋 | | Never deletes |
+| F-403 | Two-way sync with deletion propagation, no primary | 📋 | | Needs last-synced snapshots |
 | F-404 | Conflict resolution (newest wins / interactive) | 📋 | | |
-| F-405 | Per-browser dry-run plan for sync | 📋 | | Same principle as `clean --dry-run` |
+| F-405 | Per-browser dry-run plan for sync | 📋 | | Same principle as `dedupe --dry-run` |
+| F-406 | Confirmation listing every browser and profile `sync` will change | 📋 | | Same as `dedupe` with several profiles |
+| F-407 | Which profiles take part in `sync` | 📋 | | Proposed: `Default` of each browser unless named, so work and personal profiles aren't merged |
+
+## 6xx: Organizing beyond duplicates
+
+| ID | Feature | Status | Version | Notes |
+|---|---|---|---|---|
+| F-601 | Sort bookmarks and folders (by name, date added, last used; folders first) | 📋 | | Per folder or whole tree; same dry-run, backup and confirmation rules |
+| F-602 | Find dead links (HTTP errors, unreachable hosts) and offer to remove or move them to a folder | 📋 | | First feature that uses the network: opt-in, rate-limited, report first |
 
 ## 5xx: Other platforms and packaging
 

@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/digg-consulting/bookmark-organizer/
   | FORCE_INSTALL=1 BOOKMARK_ORGANIZER_REF=<tag> bash
 ```
 
-Rolling back the tool doesn't change your bookmarks. To undo a `clean`, use `bookmark-organizer restore` (see [the user guide](user-guide.md#backups-and-restore)).
+Rolling back the tool doesn't change your bookmarks. To undo a `dedupe`, use `bookmark-organizer restore` (see [the user guide](user-guide.md#backups-and-restore)).
 
 ## Updating from before v0.2.0
 

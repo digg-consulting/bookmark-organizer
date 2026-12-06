@@ -31,7 +31,7 @@ sequenceDiagram
     participant S as Sync server
 
     B->>F: load at startup (with duplicates)
-    T->>F: clean: write file without duplicates
+    T->>F: dedupe: write file without duplicates
     Note over B: still shows the duplicates
     B->>S: sync uses the in-memory copy
     B->>F: next save (any change, or quit):<br/>overwrites with duplicates
@@ -40,7 +40,7 @@ sequenceDiagram
 
 | Problem | What you'd see |
 |---|---|
-| **The browser doesn't notice** | The duplicates are still on the bookmarks bar and in the bookmark manager after `clean` reports success. |
+| **The browser doesn't notice** | The duplicates are still on the bookmarks bar and in the bookmark manager after `dedupe` reports success. |
 | **The browser overwrites the file** | Any bookmark change (even one arriving from sync) or quitting writes the old copy back. The cleanup silently disappears, often minutes later. |
 | **Sync spreads the old version** | Chrome Sync and Brave Sync send the in-memory model, so other devices keep getting the duplicates. |
 | **Changes can be mixed** | If you added a bookmark in the browser between the tool reading and writing the file, one of the two changes is lost. |
@@ -50,16 +50,16 @@ sequenceDiagram
 Before **writing** to a file that sits inside a browser profile, the tool checks whether that browser is running and stops if it is:
 
 ```
-Brave is running. Quit it before changing …/Bookmarks: the browser keeps bookmarks in memory
+Brave is running. Quit it first; nothing was changed. A running browser keeps bookmarks in memory
 and overwrites the file on exit. Use --output to write a copy instead, or --allow-running to override.
 ```
 
 | Command | Needs the browser closed? | Why |
 |---|---|---|
 | `scan` | No | Read-only. It may miss a change made in the last few seconds that the browser hasn't saved yet. |
-| `clean --dry-run` | No | Writes nothing. |
-| `clean --output FILE` | No (unless `FILE` is inside a profile of a running browser) | The browser's own file isn't touched. |
-| `clean` | **Yes** | Replaces the browser's file. |
+| `dedupe --dry-run` | No | Writes nothing. |
+| `dedupe --output FILE` | No (unless `FILE` is inside a profile of a running browser) | The browser's own file isn't touched. |
+| `dedupe` | **Yes**, every browser it will change | Replaces each browser's file. All are checked before anything is written, so one open browser stops the whole run. Use `--browser` to leave an open browser out. |
 | `restore` | **Yes** | Replaces the browser's file. |
 
 The check only applies to files inside a known browser profile. A copied `Bookmarks` file elsewhere (e.g. `~/Desktop/Bookmarks`) can always be cleaned.
@@ -90,7 +90,7 @@ Skips the check. Only use it when you're sure the detection is wrong, for exampl
 
 Once the browser is quit and the file is cleaned, the next launch loads the cleaned file as the truth, and Chrome Sync or Brave Sync treat the removals and merges like edits you made in the browser. They spread to your other devices.
 
-If another device still has the duplicates and syncs them back before your change reaches it, they can reappear. Running `clean` once more after sync settles fixes that. GUIDs are preserved, so sync recognizes the remaining bookmarks as the same ones.
+If another device still has the duplicates and syncs them back before your change reaches it, they can reappear. Running `dedupe` once more after sync settles fixes that. GUIDs are preserved, so sync recognizes the remaining bookmarks as the same ones.
 
 ## Other browsers (planned)
 
@@ -115,6 +115,6 @@ Cross-browser sync makes this stricter: **every browser involved must be closed*
 
 ## See also
 
-- [how-it-works.md](how-it-works.md): the full `clean` pipeline and other safety mechanisms
+- [how-it-works.md](how-it-works.md): the full `dedupe` pipeline and other safety mechanisms
 - [design.md](design.md#design-principles): design principle 4, "Never fight the browser"
 - [User guide: first run](user-guide.md#first-run-a-safe-walkthrough)

@@ -24,7 +24,7 @@ The tool makes **no network requests** at run time. Only the installer and updat
 
 | Area | Status |
 |---|---|
-| Chromium family (Brave, Chrome, Chromium): scan, clean, restore | ✅ Working, released in v0.2.0 |
+| Chromium family (Brave, Chrome, Chromium): scan, dedupe, restore | ✅ Working, released in v0.2.0 |
 | Firefox, Safari, DuckDuckGo | 📋 Planned, after the Chromium tool is stable |
 | Cross-browser sync | 📋 Planned, needs the browser-neutral model |
 | X (Twitter) bookmarks | 💡 Placeholder in `x/` |
@@ -67,8 +67,8 @@ A Python 3.10+ CLI built with [Typer](https://typer.tiangolo.com/) (commands, op
 
 ```mermaid
 flowchart LR
-    CLI["cli.py<br/>scan · clean · restore"]
-    BR["browsers.py<br/>profile paths, auto-detect,<br/>running-browser check"]
+    CLI["cli.py<br/>scan · dedupe · restore"]
+    BR["browsers.py<br/>profile paths, find profiles,<br/>running-browser check"]
     PA["parser.py<br/>load + validate JSON,<br/>build node tree"]
     MO["models.py<br/>FolderNode / BookmarkNode<br/>(keeps original fields)"]
     DE["dedup.py<br/>group links and folders"]
@@ -89,7 +89,7 @@ flowchart LR
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Commands, option parsing, path resolution, safety checks (browser running, confirm before write) |
-| `browsers.py` | Where each browser keeps its `Bookmarks` file (macOS supported; Linux/Windows rows kept for later); profile listing; auto-detect order Brave → Chrome → Chromium; best-effort process check |
+| `browsers.py` | Where each browser keeps its `Bookmarks` file (macOS supported; Linux/Windows rows kept for later); profile listing; finds every profile in the order Brave → Chrome → Chromium; best-effort process check |
 | `parser.py` | Load and validate the JSON; build trees for the `bookmark_bar`, `other` and `synced` roots |
 | `models.py` | Tree nodes. Each node keeps **every original JSON field** in `extra` so writing back is lossless |
 | `normalizer.py` | Turns a URL into a comparison key (strict by default; `--ignore-fragment`, `--loose`) |
@@ -177,15 +177,21 @@ class BrowserAdapter(Protocol):
 
 ### Sync engine
 
-Three modes, built in this order:
+`dedupe` and `sync` are separate commands. `dedupe` removes duplicates inside each browser profile and never moves bookmarks between them. `sync` makes browsers hold the same bookmarks.
 
-| Mode | Behaviour | Needs state? |
-|---|---|---|
-| `mirror --from A --to B,C` | Make B and C exact copies of A (one way). Simplest and safest; covers "make my browsers the same". | No |
-| `merge A B C` | Union of all browsers, then dedup, written to all. Never deletes. | No |
-| Two-way / three-way sync | Propagates additions **and deletions**, by comparing each browser with a last-synced snapshot | Yes: snapshots in `$XDG_DATA_HOME/digg/bookmark-organizer/sync/` |
+Modes, built in this order:
 
-Rules that carry over from today: every browser involved must be closed ([why](why-close-the-browser.md)); every file is backed up before writing; the plan of changes is shown per browser and `--dry-run` writes nothing.
+| Command | Behaviour | Deletions | Needs state? |
+|---|---|---|---|
+| `sync --from chrome [--to brave,chromium]` | **Mirror.** The `--from` browser is the primary; the targets (default: every other browser) become exact copies of it | Yes: carries deletions from the primary, and removes anything that exists only in a target | No |
+| `sync` | **Combine.** Every browser gets everything any of them has, then each is deduplicated | Never | No |
+| Two-way `sync` | Carries additions **and deletions** both ways without a primary, by comparing each browser with a last-synced snapshot | Yes | Yes: snapshots in `$XDG_DATA_HOME/digg/bookmark-organizer/sync/` |
+
+Rules shared with `dedupe`: every browser involved must be closed ([why](why-close-the-browser.md)); every file is backed up before writing; before changing more than one browser the tool lists them and asks for confirmation (`--yes` skips it); the plan of changes is shown per browser and `--dry-run` writes nothing.
+
+Mirroring copies bookmarks, not files: each target keeps its own `sync_metadata`, and nodes that already exist there keep their `id` and `guid`, so the target browser's own sync isn't confused.
+
+Profiles: `dedupe` defaults to every profile. For `sync` that would merge separate identities (work and personal), so the proposal is to use the `Default` profile of each browser unless profiles are named (F-407).
 
 Conflicts (same bookmark, different title or location in two browsers): default to the most recently modified, with an interactive option to choose.
 
@@ -217,3 +223,6 @@ Each browser's **own** cloud sync (Chrome Sync, Brave Sync, Firefox Sync, iCloud
 | 2026-12-04 | Pin installed dependencies to `uv.lock`; optional SHA-256 check of the download | Reproducible, verifiable installs |
 | 2026-12-04 | Defer new browsers and sync until the Chromium tool is stable | Get the data-safety foundation right first |
 | 2026-12-05 | Support macOS only; defer Linux and Windows but keep their path/process tables in the code | The maintainer and users are on macOS; keeping the per-OS framework makes later support cheap |
+| 2026-12-05 | Rename `clean` to `dedupe` (`clean` kept as an alias) | Says what it does; "clean" sounded like it could clear other data |
+| 2026-12-05 | `scan` and `dedupe` default to every profile of every browser, with a confirmation before changing more than one | Most users want all their browsers tidied; auto-detecting only the first browser silently skipped the others |
+| 2026-12-05 | Keep `dedupe` (inside each browser) and `sync` (between browsers) as separate commands; `sync` = combine, `sync --from` = mirror | Different intents: "everything everywhere" vs "this browser is the source of truth, deletions included" |

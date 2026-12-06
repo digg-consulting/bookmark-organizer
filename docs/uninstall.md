@@ -22,7 +22,7 @@ bash /tmp/uninstall.sh
 | The source copy (`~/.local/share/digg/bookmark-organizer/`) | `uv` itself and its download cache |
 | The cache folder (`~/.cache/digg/bookmark-organizer/`) | The config folder (`~/.config/digg/bookmark-organizer/`), unless you answer yes |
 
-Your bookmarks stay exactly as the last `clean` or `restore` left them. If you want to undo a clean, run `bookmark-organizer restore` **before** uninstalling.
+Your bookmarks stay exactly as the last `dedupe` or `restore` left them. If you want to undo a dedupe, run `bookmark-organizer restore` **before** uninstalling.
 
 ## Uninstall by hand
 

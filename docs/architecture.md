@@ -9,8 +9,8 @@ Module-level architecture of the Chromium CLI in [`chromium/`](../chromium/). Fo
 ```
 chromium/
 ├── src/bookmark_organizer/
-│   ├── cli.py         # Typer commands: scan, clean, restore; path resolution; safety checks
-│   ├── browsers.py    # Profile paths (macOS/Linux/Windows), auto-detect, profiles, running-process check
+│   ├── cli.py         # Typer commands: scan, dedupe, restore; path resolution; safety checks
+│   ├── browsers.py    # Profile paths (macOS/Linux/Windows), find profiles, running-process check
 │   ├── parser.py      # Load/validate Bookmarks JSON, build the node tree, collect nodes
 │   ├── models.py      # BookmarkNode / FolderNode (keep every original field in `extra`), tree helpers
 │   ├── normalizer.py  # URL normalization (strict default; --ignore-fragment; --loose)
@@ -26,9 +26,12 @@ chromium/
 └── plans/             # planning docs (completed plans in plans/archive/)
 ```
 
-## Data flow (`clean`)
+## Data flow (`dedupe`)
 
-1. `cli._resolve_path` finds the file (explicit path, or browser + profile). If the file will be overwritten and belongs to a running browser, stop.
+1. `cli._resolve_targets` finds the files: an explicit path, or `browsers.find_profiles` (every profile of every browser by default, narrowed by `--browser` / `--profile`). If any file to be overwritten belongs to a running browser, stop before changing anything. With more than one target, list them and confirm.
+
+Steps 2–8 run in `cli._dedupe_one` once per target; a summary table follows.
+
 2. `parser.load_bookmarks` validates the JSON; `cli` warns if its stored checksum does not match.
 3. `parser.build_trees` builds `FolderNode`/`BookmarkNode` trees for `bookmark_bar`, `other`, `synced`. Each node keeps its original JSON fields in `extra`.
 4. Folders: `dedup.group_duplicate_folders` → `cleanup.*_cleanup_folders`, which merges (`writer.merge_folders`) or, only on explicit request, deletes. Groups are re-checked before each decision (`models.is_attached`, `dedup.drop_nested`), and moves into a folder's own subtree are refused.
@@ -37,7 +40,7 @@ chromium/
 7. `reporter.print_changes` prints the `ChangeLog`. `--dry-run` stops here.
 8. After confirmation: `writer.backup_file` (timestamped), then `writer.write_bookmarks`, which recomputes the checksum and writes via temp file + `os.replace`.
 
-`scan` runs steps 1–3 and prints the duplicate groups plus the checksum status. `restore` validates a backup, backs up the current file, and writes the backup atomically.
+`scan` runs steps 1–3 for each target and prints the duplicate groups plus the checksum status. `restore` validates a backup, backs up the current file, and writes the backup atomically.
 
 ## Design rules
 

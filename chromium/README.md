@@ -1,6 +1,6 @@
 # bookmark-organizer (Chromium CLI)
 
-Source of the `bookmark-organizer` command for Brave, Chrome and Chromium: find and clean up duplicate bookmarks and folders.
+Source of the `bookmark-organizer` command for Brave, Chrome and Chromium: find and remove duplicate bookmarks and folders.
 
 **Documentation lives at the top of the repository:** start with the [README](../README.md) and the [user guide](../docs/user-guide.md). Install, update and uninstall: [install](../docs/install.md) · [update](../docs/update.md) · [uninstall](../docs/uninstall.md).
 
