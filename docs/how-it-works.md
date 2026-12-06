@@ -15,7 +15,7 @@ This page explains what `bookmark-organizer` does to your bookmarks, step by ste
 Chromium-family browsers keep all bookmarks of a profile in one JSON file called `Bookmarks` inside the profile folder.
 
 1. If you pass a path (`bookmark-organizer scan ~/copy/Bookmarks`), only that file is used.
-2. Otherwise the tool finds **every profile of every browser** that has a `Bookmarks` file, in the order Brave, Chrome, Chromium. `--browser` limits it to one browser and `--profile` to one profile folder (`Default`, `Profile 1`, …).
+2. Otherwise the tool looks in every browser, in the order Brave, Chrome, Chromium (`--browser` limits it to one). A browser with one profile is used as is. If a browser has several, the command stops and lists them: pick one with `--profile "Profile 1"`, or use them all with `--profile all`. `--profile NAME` uses that profile in every browser that has it.
 3. If nothing matches, the error lists the profiles that do exist.
 
 Each profile is processed on its own. `dedupe` never moves bookmarks between profiles or browsers; that's what the planned `sync` command is for.

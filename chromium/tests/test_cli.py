@@ -195,10 +195,10 @@ def _deduped(path: Path) -> bool:
     return [n["name"] for n in _bar(path)] == ["Work", "X"]
 
 
-def test_dedupe_defaults_to_every_profile_of_every_browser(
+def test_profile_all_dedupes_every_profile_of_every_browser(
     home: dict[tuple[str, str], Path],
 ) -> None:
-    result = runner.invoke(app, ["dedupe", "--auto"])
+    result = runner.invoke(app, ["dedupe", "--auto", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert all(_deduped(p) for p in home.values())
     text = _text(result)
@@ -219,7 +219,7 @@ def test_declining_the_all_profiles_confirmation_changes_nothing(
 
     monkeypatch.setattr("bookmark_organizer.cli.Confirm.ask", no)
     before = {k: p.read_text(encoding="utf-8") for k, p in home.items()}
-    result = runner.invoke(app, ["dedupe", "--auto"])
+    result = runner.invoke(app, ["dedupe", "--auto", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert asked == ["Dedupe all 3 profiles above?"]
     assert {k: p.read_text(encoding="utf-8") for k, p in home.items()} == before
@@ -232,13 +232,13 @@ def test_yes_skips_every_confirmation(
         raise AssertionError("asked")
 
     monkeypatch.setattr("bookmark_organizer.cli.Confirm.ask", fail)
-    result = runner.invoke(app, ["dedupe", "--auto", "--yes"])
+    result = runner.invoke(app, ["dedupe", "--auto", "--yes", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert all(_deduped(p) for p in home.values())
 
 
 def test_browser_and_profile_narrow_the_targets(home: dict[tuple[str, str], Path]) -> None:
-    result = runner.invoke(app, ["dedupe", "--auto", "--browser", "chrome"])
+    result = runner.invoke(app, ["dedupe", "--auto", "--browser", "chrome", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert not _deduped(home["brave", "Default"])
     assert _deduped(home["chrome", "Default"]) and _deduped(home["chrome", "Profile 1"])
@@ -254,7 +254,7 @@ def test_one_running_browser_stops_the_whole_run(
 ) -> None:
     monkeypatch.setattr("bookmark_organizer.cli.is_browser_running", lambda b: b == "chrome")
     before = {k: p.read_text(encoding="utf-8") for k, p in home.items()}
-    result = runner.invoke(app, ["dedupe", "--auto"])
+    result = runner.invoke(app, ["dedupe", "--auto", "-p", "all"])
     assert result.exit_code == 1
     assert "Chrome is running" in _text(result) and "nothing was changed" in _text(result)
     assert {k: p.read_text(encoding="utf-8") for k, p in home.items()} == before
@@ -262,27 +262,27 @@ def test_one_running_browser_stops_the_whole_run(
 
 def test_dry_run_all_profiles_writes_nothing(home: dict[tuple[str, str], Path]) -> None:
     before = {k: p.read_text(encoding="utf-8") for k, p in home.items()}
-    result = runner.invoke(app, ["dedupe", "--auto", "--dry-run"])
+    result = runner.invoke(app, ["dedupe", "--auto", "--dry-run", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert "Checking 3 browser profiles" in _text(result)
     assert {k: p.read_text(encoding="utf-8") for k, p in home.items()} == before
 
 
 def test_output_needs_a_single_profile(home: dict[tuple[str, str], Path], tmp_path: Path) -> None:
-    result = runner.invoke(app, ["dedupe", "--auto", "-o", str(tmp_path / "out")])
+    result = runner.invoke(app, ["dedupe", "--auto", "-p", "all", "-o", str(tmp_path / "out")])
     assert result.exit_code == 1
     assert "3 profiles were found" in _text(result)
 
 
 def test_scan_reports_each_profile(home: dict[tuple[str, str], Path]) -> None:
-    result = runner.invoke(app, ["scan"])
+    result = runner.invoke(app, ["scan", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert _text(result).count("Checksum verified") == 3
 
 
 def test_restore_needs_one_profile(home: dict[tuple[str, str], Path]) -> None:
-    runner.invoke(app, ["dedupe", "--auto", "-y"])
-    result = runner.invoke(app, ["restore"])
+    runner.invoke(app, ["dedupe", "--auto", "-y", "-p", "all"])
+    result = runner.invoke(app, ["restore", "-p", "all"])
     assert result.exit_code == 1
     assert "one profile at a time" in _text(result)
     result = runner.invoke(app, ["restore", "-b", "chrome", "-p", "Profile 1"])
@@ -292,14 +292,14 @@ def test_restore_needs_one_profile(home: dict[tuple[str, str], Path]) -> None:
 
 
 def test_clean_still_works_and_points_to_dedupe(home: dict[tuple[str, str], Path]) -> None:
-    result = runner.invoke(app, ["clean", "--auto", "-y"])
+    result = runner.invoke(app, ["clean", "--auto", "-y", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert "`clean` is now called `dedupe`" in _text(result)
     assert all(_deduped(p) for p in home.values())
 
 
 def test_auto_browser_means_all(home: dict[tuple[str, str], Path]) -> None:
-    result = runner.invoke(app, ["dedupe", "--auto", "-y", "--browser", "auto"])
+    result = runner.invoke(app, ["dedupe", "--auto", "-y", "--browser", "auto", "-p", "all"])
     assert result.exit_code == 0, result.output
     assert all(_deduped(p) for p in home.values())
 
@@ -308,3 +308,40 @@ def test_unknown_profile_lists_the_ones_found(home: dict[tuple[str, str], Path])
     result = runner.invoke(app, ["scan", "-p", "Work"])
     assert result.exit_code == 1
     assert "Chrome · Profile 1" in _text(result)
+
+
+def test_several_profiles_need_profile(home: dict[tuple[str, str], Path]) -> None:
+    """Chrome has two profiles: without --profile nothing runs, and the profiles are listed."""
+    before = {k: p.read_text(encoding="utf-8") for k, p in home.items()}
+    result = runner.invoke(app, ["dedupe", "--auto", "-y"])
+    assert result.exit_code == 1
+    text = _text(result)
+    assert "Choose a profile" in text and "Chrome: Default, Profile 1" in text
+    assert "Brave" not in text  # Brave has one profile, so it isn't listed
+    assert {k: p.read_text(encoding="utf-8") for k, p in home.items()} == before
+
+
+def test_a_browser_with_one_profile_needs_no_profile(home: dict[tuple[str, str], Path]) -> None:
+    result = runner.invoke(app, ["dedupe", "--auto", "-b", "brave"])
+    assert result.exit_code == 0, result.output
+    assert _deduped(home["brave", "Default"])
+    assert not _deduped(home["chrome", "Default"])
+
+
+def test_named_profile_applies_to_every_browser_that_has_it(
+    home: dict[tuple[str, str], Path],
+) -> None:
+    result = runner.invoke(app, ["dedupe", "--auto", "-y", "-p", "Default"])
+    assert result.exit_code == 0, result.output
+    assert "Deduping 2 browser profiles" in _text(result)
+    assert _deduped(home["brave", "Default"]) and _deduped(home["chrome", "Default"])
+    assert not _deduped(home["chrome", "Profile 1"])
+
+
+def test_single_profile_browsers_all_run_without_profile(
+    home: dict[tuple[str, str], Path],
+) -> None:
+    home["chrome", "Profile 1"].unlink()
+    result = runner.invoke(app, ["dedupe", "--auto", "-y"])
+    assert result.exit_code == 0, result.output
+    assert _deduped(home["brave", "Default"]) and _deduped(home["chrome", "Default"])

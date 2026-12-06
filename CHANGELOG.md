@@ -8,7 +8,7 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 
 ### Changed
 - **`clean` is now `dedupe`.** `clean` still works and prints a note.
-- `scan` and `dedupe` work on **every profile of every browser** by default (`--browser all`, `--profile all`), each on its own, instead of the first browser found. `--browser` and `--profile` narrow it; `--browser auto` now means `all`.
+- `scan` and `dedupe` work on **every browser** by default (`--browser all`), each on its own, instead of the first browser found. A browser with one profile is used as is; if a browser has several, the command stops and asks for `--profile NAME` or `--profile all`. `--browser auto` now means `all`.
 - Before changing more than one profile, `dedupe` lists them and asks for confirmation; a summary table follows. If any browser being changed is running, nothing is changed.
 - Interactive `Q` skips the rest of the current profile only.
 - `restore` and `--output` work on one profile at a time and say so if several match.
@@ -16,7 +16,7 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 
 ### Added
 - `dedupe --yes` skips the confirmations.
-- Planned features: `sync` modes (combine, and mirror with `--from`/`--to`), sorting, finding dead links (see `docs/features.md`).
+- Planned features: `sync` modes (combine, and mirror with `--from`), sorting, finding dead links (see `docs/features.md`).
 - User guide: "Choosing browsers and profiles" (each command cleans one browser; auto-detect picks the first of Brave, Chrome, Chromium), and `--browser` in every first-run step.
 
 ## [0.2.0] - 2026-12-05

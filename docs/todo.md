@@ -30,7 +30,7 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [x] **T-107** One options table, in [user-guide.md](user-guide.md); `chromium/README.md` now just points to the root docs (2026-12-05).
 - [ ] **T-108** Add Edge / Vivaldi / Opera macOS paths and process names (F-110), with tests.
 - [x] **T-109** Rename `clean` to `dedupe`; every browser and profile by default with a confirmation and summary; `--yes` (F-214) (2026-12-05).
-- [ ] **T-110** Decide which profiles take part in `sync` (F-407) before building it.
+- [x] **T-110** Profiles in `sync`: same rule as `dedupe`, `--profile` needed when a browser has several (F-407) (2026-12-05).
 
 ## Later: v0.3+ multi-browser and sync
 
@@ -42,7 +42,7 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [ ] **T-304** Implement Firefox adapter (F-301).
 - [ ] **T-305** Implement Safari adapter (F-302).
 - [ ] **T-306** Implement DuckDuckGo adapter or HTML import/export fallback (F-303, F-304).
-- [ ] **T-401** Sync for Brave, Chrome, Chromium: `sync --from A [--to B,C]` (mirror, F-401), then `sync` (combine, F-402), each with dry-run plans and a confirmation (F-405, F-406). These browsers share one file format, so this doesn't have to wait for the adapter refactor.
+- [ ] **T-401** Sync for Brave, Chrome, Chromium: `sync --from A` (mirror onto every other browser, F-401), then `sync` (combine, F-402), each with dry-run plans and a confirmation (F-405, F-406), and the `--profile` rule from `dedupe` (F-407). These browsers share one file format, so this doesn't have to wait for the adapter refactor.
 - [ ] **T-402** Sync: snapshot-based two-way sync and conflict handling (F-403, F-404).
 - [ ] **T-601** Sorting (F-601): design the sort keys and scope, then build with dry-run and backups.
 - [ ] **T-602** Dead links (F-602): opt-in network check, rate-limited, report first; then remove or move to a folder.

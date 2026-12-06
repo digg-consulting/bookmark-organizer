@@ -28,7 +28,7 @@ chromium/
 
 ## Data flow (`dedupe`)
 
-1. `cli._resolve_targets` finds the files: an explicit path, or `browsers.find_profiles` (every profile of every browser by default, narrowed by `--browser` / `--profile`). If any file to be overwritten belongs to a running browser, stop before changing anything. With more than one target, list them and confirm.
+1. `cli._resolve_targets` finds the files: an explicit path, or each browser's only profile (`browsers.find_profiles`), narrowed by `--browser`. Without `--profile`, a browser with several profiles stops the run; `--profile NAME` or `--profile all` choose. If any file to be overwritten belongs to a running browser, stop before changing anything. With more than one target, list them and confirm.
 
 Steps 2–8 run in `cli._dedupe_one` once per target; a summary table follows.
 

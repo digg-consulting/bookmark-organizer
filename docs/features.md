@@ -52,11 +52,11 @@ _Last updated: 2026-12-05._
 | F-207 | `--dry-run` with full change table | ✅ | 0.2.0 | |
 | F-208 | `--output` to write a copy | ✅ | 0.1.0 | |
 | F-209 | Explicit file path argument | ✅ | 0.1.0 | |
-| F-210 | Find browsers and profiles; `--browser` and `--profile` | ✅ | 0.1.0 / 0.2.0 / next | Next: default is every profile of every browser (`all`), not the first browser found |
+| F-210 | Find browsers and profiles; `--browser` and `--profile` | ✅ | 0.1.0 / 0.2.0 / next | Next: every browser by default (not the first found); `--profile` needed only when a browser has several (`NAME` or `all`) |
 | F-211 | Backup retention / pruning (`restore --prune --keep N`) | 📋 | | Backups currently accumulate forever |
 | F-212 | `--version` flag | 📋 | | Today: `uv tool list` |
 | F-213 | Config file for default options (in the reserved config folder) | 💡 | | |
-| F-214 | All browsers and profiles in one run, with a confirmation first and a summary after; `--yes` | ✅ | next | Default for `scan` and `dedupe` |
+| F-214 | Several browsers and profiles in one run, with a confirmation first and a summary after; `--yes` | ✅ | next | |
 
 ## 3xx: More browsers
 
@@ -74,13 +74,13 @@ _Last updated: 2026-12-05._
 
 | ID | Feature | Status | Version | Notes |
 |---|---|---|---|---|
-| F-401 | `sync --from A [--to B,C]`: mirror; A is the primary, targets become exact copies | 📋 | | Carries deletions from A. Removes anything only in the targets (backed up). `--to` defaults to every other browser |
+| F-401 | `sync --from A`: mirror; A is the primary, every other browser becomes an exact copy | 📋 | | Carries deletions from A. Removes anything only in the other browsers (backed up) |
 | F-402 | `sync`: combine; every browser gets everything any of them has, then dedupe | 📋 | | Never deletes |
 | F-403 | Two-way sync with deletion propagation, no primary | 📋 | | Needs last-synced snapshots |
 | F-404 | Conflict resolution (newest wins / interactive) | 📋 | | |
 | F-405 | Per-browser dry-run plan for sync | 📋 | | Same principle as `dedupe --dry-run` |
 | F-406 | Confirmation listing every browser and profile `sync` will change | 📋 | | Same as `dedupe` with several profiles |
-| F-407 | Which profiles take part in `sync` | 📋 | | Proposed: `Default` of each browser unless named, so work and personal profiles aren't merged |
+| F-407 | Profiles in `sync`: same rule as `dedupe` (`--profile` needed when a browser has several) | 📋 | | Decided 2026-12-05 |
 
 ## 6xx: Organizing beyond duplicates
 

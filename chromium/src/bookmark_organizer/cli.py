@@ -73,10 +73,11 @@ _BROWSER = typer.Option(
     callback=_browser_callback,
 )
 _PROFILE = typer.Option(
-    "all",
+    None,
     "--profile",
     "-p",
-    help="all (default), or one profile folder, e.g. 'Default' or 'Profile 1'",
+    help="Profile folder, e.g. 'Default' or 'Profile 1', or 'all'. "
+    "Needed when a browser has more than one profile.",
 )
 _FOLDER_MATCH = typer.Option(
     FolderMatch.name,
@@ -118,11 +119,15 @@ class Target:
         return f"{_BROWSER_NAMES[self.browser]} · {self.profile}"
 
 
-def _resolve_targets(input_path: Path | None, browser: str, profile: str) -> list[Target]:
+def _resolve_targets(
+    input_path: Path | None, browser: str, profile: str | None
+) -> list[Target]:
     if input_path is not None:
         if not input_path.is_file():
             raise _fail(f"Bookmarks file not found: {input_path}")
         return [Target(input_path, browser_for_path(input_path))]
+    if profile is None:
+        return _single_profile_targets(browser)
     targets = [Target(path, b, p) for b, p, path in find_profiles(browser, profile)]
     if targets:
         return targets
@@ -133,6 +138,25 @@ def _resolve_targets(input_path: Path | None, browser: str, profile: str) -> lis
         others = [f"{_BROWSER_NAMES[b]} · {p}" for b, p, _ in find_profiles(browser, "all")]
         hint = f" Profiles with bookmarks: {', '.join(others)}." if others else ""
     raise _fail(f"No {browsers} bookmarks found{where}.{hint} Pass --browser/--profile or a file path.")
+
+
+def _single_profile_targets(browser: str) -> list[Target]:
+    """Without --profile: each browser's only profile; stop if any browser has several."""
+    found = find_profiles(browser, "all")
+    if not found:
+        names = "Brave, Chrome or Chromium" if browser == "all" else _BROWSER_NAMES[browser]
+        raise _fail(f"No {names} bookmarks found. Pass --browser or a file path.")
+    by_browser: dict[str, list[tuple[str, Path]]] = {}
+    for b, p, path in found:
+        by_browser.setdefault(b, []).append((p, path))
+    several = {b: [p for p, _ in items] for b, items in by_browser.items() if len(items) > 1}
+    if several:
+        lines = "; ".join(f"{_BROWSER_NAMES[b]}: {', '.join(ps)}" for b, ps in several.items())
+        raise _fail(
+            f"Choose a profile. More than one was found ({lines}). "
+            'Pass --profile "<name>", or --profile all to use every profile.'
+        )
+    return [Target(items[0][1], b, items[0][0]) for b, items in by_browser.items()]
 
 
 def _print_targets(targets: list[Target], title: str) -> None:
@@ -192,7 +216,7 @@ def _report_checksum(data: dict[str, Any], *, verbose: bool) -> None:
 def scan(
     input_path: Path | None = _INPUT_PATH,
     browser: str = _BROWSER,
-    profile: str = _PROFILE,
+    profile: str | None = _PROFILE,
     links: bool = typer.Option(True, "--links/--no-links", help="Scan for duplicate links"),
     folders: bool = typer.Option(True, "--folders/--no-folders", help="Scan for duplicate folders"),
     folder_match: FolderMatch = _FOLDER_MATCH,
@@ -201,7 +225,8 @@ def scan(
 ) -> None:
     """Report duplicate links and folders. Never changes anything.
 
-    Scans every profile of every browser unless --browser or --profile narrows it.
+    Scans every browser unless --browser narrows it. A browser with several
+    profiles needs --profile (a name, or 'all').
     """
     targets = _resolve_targets(input_path, browser, profile)
     for target in targets:
@@ -318,7 +343,7 @@ def dedupe(
     ctx: typer.Context,
     input_path: Path | None = _INPUT_PATH,
     browser: str = _BROWSER,
-    profile: str = _PROFILE,
+    profile: str | None = _PROFILE,
     interactive: bool = typer.Option(
         True, "--interactive/--auto", help="Ask about each group, or keep the first automatically"
     ),
@@ -342,7 +367,8 @@ def dedupe(
 ) -> None:
     """Remove duplicate links and merge duplicate folders, in each browser separately.
 
-    Works on every profile of every browser unless --browser or --profile narrows it.
+    Works on every browser unless --browser narrows it. A browser with several
+    profiles needs --profile (a name, or 'all').
     Folders are processed first (their contents are merged, never dropped, unless
     you choose to delete them), then links are deduplicated in the merged tree.
     Browsers are not synced with each other.
@@ -401,7 +427,7 @@ app.command("clean", hidden=True)(dedupe)
 def restore(
     input_path: Path | None = _INPUT_PATH,
     browser: str = _BROWSER,
-    profile: str = _PROFILE,
+    profile: str | None = _PROFILE,
     backup_path: Path | None = _FROM,
     list_only: bool = typer.Option(False, "--list", help="List available backups and exit"),
     allow_running: bool = typer.Option(

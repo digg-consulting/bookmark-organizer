@@ -121,7 +121,7 @@ The tool never touches Chrome's own `Bookmarks.bak`, your history, passwords or 
 
 ## First run: a safe walkthrough
 
-By default every command works on **every profile of every browser** it finds (Brave, Chrome, Chromium), each on its own. To start with one browser, add `--browser chrome` (or `brave`, `chromium`) to every step; to pick one profile, add `--profile "Profile 1"`. See [Choosing browsers and profiles](#choosing-browsers-and-profiles).
+By default every command works on **every browser** it finds (Brave, Chrome, Chromium), each on its own. A browser with one profile is used as is. If a browser has several, the command stops and lists them: pick one with `--profile "Profile 1"`, or use them all with `--profile all`. To start with one browser, add `--browser chrome` (or `brave`, `chromium`) to every step. See [Choosing browsers and profiles](#choosing-browsers-and-profiles).
 
 1. **Look first.** This only reads your bookmarks:
 
@@ -153,7 +153,7 @@ By default every command works on **every profile of every browser** it finds (B
     bookmark-organizer dedupe
     ```
 
-    When more than one profile is found, the tool first lists them and asks `Dedupe all N profiles above?`. Then, for each profile, you see the change table and `Write changes to …? [Y/n]`. Answering yes saves a backup and writes that profile's file. A summary table at the end shows what happened to each.
+    When more than one profile will be changed, the tool first lists them and asks `Dedupe all N profiles above?`. Then, for each profile, you see the change table and `Write changes to …? [Y/n]`. Answering yes saves a backup and writes that profile's file. A summary table at the end shows what happened to each.
 
 5. **Start the browsers** and check your bookmarks. If anything looks wrong in one profile, quit that browser and run `bookmark-organizer restore --browser chrome --profile Default` (with that browser and profile).
 
@@ -207,7 +207,7 @@ bookmark-organizer dedupe ~/Downloads/Bookmarks          # work on a copied Book
 |---|---|---|
 | `PATH` | all | Use this Bookmarks file instead of the browsers' own |
 | `--browser`, `-b` | all | `all` (default), `brave`, `chrome`, `chromium` |
-| `--profile`, `-p` | all | `all` (default), or one profile folder, e.g. `Default`, `Profile 1` |
+| `--profile`, `-p` | all | A profile folder, e.g. `Default`, `Profile 1`, or `all`. Needed only when a browser has more than one profile |
 | `--links/--no-links`, `--folders/--no-folders` | scan, dedupe | Limit to links or folders |
 | `--folder-match name\|path` | scan, dedupe | How folders are matched (see above) |
 | `--ignore-fragment`, `--loose` | scan, dedupe | Looser link matching (see above) |
@@ -226,10 +226,12 @@ Run `bookmark-organizer COMMAND --help` for the full list.
 
 ### Choosing browsers and profiles
 
-`scan` and `dedupe` work on **every profile of every browser** they find, in the order Brave, Chrome, Chromium. Each profile is handled on its own: `dedupe` removes duplicates **inside** each profile and never copies bookmarks between them.
+`scan` and `dedupe` work on **every browser** they find, in the order Brave, Chrome, Chromium. Each profile is handled on its own: `dedupe` removes duplicates **inside** each profile and never copies bookmarks between them.
 
-- `--browser chrome` (or `brave`, `chromium`) limits the run to one browser.
-- `--profile "Profile 1"` limits it to one profile folder. Combine both for exactly one profile. If the name doesn't exist, the error lists the profiles that do.
+- **Profiles:** a browser with one profile (usually `Default`) is used as is. If a browser has several, the command stops before doing anything and lists them, e.g. `Choose a profile. More than one was found (Chrome: Default, Profile 1).` Then:
+  - `--profile "Profile 1"` uses that profile, in every browser that has one by that name;
+  - `--profile all` uses every profile of every browser.
+- `--browser chrome` (or `brave`, `chromium`) limits the run to one browser. Combine with `--profile` for exactly one profile.
 - A file path (`bookmark-organizer scan ~/Downloads/Bookmarks`) uses just that file.
 - When `dedupe` would change more than one profile, it lists them and asks `Dedupe all N profiles above?` before starting. `--yes` skips this and the per-profile write question.
 - If any browser being changed is running, nothing is changed: quit it and try again. `scan` and `--dry-run` work with browsers open.
@@ -300,6 +302,7 @@ Update with `uv tool upgrade bookmark-organizer` and remove with `uv tool uninst
 | `bookmark-organizer: command not found` | `~/.local/bin` is not on your `PATH`. See [Before you start](#before-you-start), then open a new terminal. |
 | `'uv' is required but not found in PATH` | Install uv, open a new terminal, and run the installer again. |
 | `Brave is running. Quit it first; nothing was changed.` | Quit the browser fully (Cmd+Q on macOS), wait a few seconds, try again. To leave that browser out, use `--browser` for the others. |
+| `Choose a profile. More than one was found (…)` | A browser has several profiles. Add `--profile "<name>"` for one, or `--profile all` for every profile. |
 | `No Chrome bookmarks found for profile 'Work'.` | Use `--profile` with one of the profiles listed, or leave it out to use them all. |
 | `Warning: the file's stored checksum does not match its contents` | The file was edited outside the browser. Cleaning still works; the browser may renumber bookmark IDs once, which is harmless. If `scan` shows this on a file only the browser has touched, please report it. |
 | Duplicates came back after cleaning | The browser was running during `dedupe` (used `--allow-running`?), or sync restored them from another device that still had them. Quit the browser and run `dedupe` again. |

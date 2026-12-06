@@ -89,7 +89,7 @@ flowchart LR
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Commands, option parsing, path resolution, safety checks (browser running, confirm before write) |
-| `browsers.py` | Where each browser keeps its `Bookmarks` file (macOS supported; Linux/Windows rows kept for later); profile listing; finds every profile in the order Brave → Chrome → Chromium; best-effort process check |
+| `browsers.py` | Where each browser keeps its `Bookmarks` file (macOS supported; Linux/Windows rows kept for later); profile listing; finds profiles in the order Brave → Chrome → Chromium; best-effort process check |
 | `parser.py` | Load and validate the JSON; build trees for the `bookmark_bar`, `other` and `synced` roots |
 | `models.py` | Tree nodes. Each node keeps **every original JSON field** in `extra` so writing back is lossless |
 | `normalizer.py` | Turns a URL into a comparison key (strict by default; `--ignore-fragment`, `--loose`) |
@@ -183,7 +183,7 @@ Modes, built in this order:
 
 | Command | Behaviour | Deletions | Needs state? |
 |---|---|---|---|
-| `sync --from chrome [--to brave,chromium]` | **Mirror.** The `--from` browser is the primary; the targets (default: every other browser) become exact copies of it | Yes: carries deletions from the primary, and removes anything that exists only in a target | No |
+| `sync --from chrome` | **Mirror.** The `--from` browser is the primary; every other browser found becomes an exact copy of it | Yes: carries deletions from the primary, and removes anything that exists only in another browser | No |
 | `sync` | **Combine.** Every browser gets everything any of them has, then each is deduplicated | Never | No |
 | Two-way `sync` | Carries additions **and deletions** both ways without a primary, by comparing each browser with a last-synced snapshot | Yes | Yes: snapshots in `$XDG_DATA_HOME/digg/bookmark-organizer/sync/` |
 
@@ -191,7 +191,7 @@ Rules shared with `dedupe`: every browser involved must be closed ([why](why-clo
 
 Mirroring copies bookmarks, not files: each target keeps its own `sync_metadata`, and nodes that already exist there keep their `id` and `guid`, so the target browser's own sync isn't confused.
 
-Profiles: `dedupe` defaults to every profile. For `sync` that would merge separate identities (work and personal), so the proposal is to use the `Default` profile of each browser unless profiles are named (F-407).
+Profiles: same rule as `dedupe`. A browser with one profile is used as is; with several, the user names one with `--profile` (or `--profile all`). Never a silent "all", because syncing would merge separate identities (work and personal).
 
 Conflicts (same bookmark, different title or location in two browsers): default to the most recently modified, with an interactive option to choose.
 
@@ -224,5 +224,5 @@ Each browser's **own** cloud sync (Chrome Sync, Brave Sync, Firefox Sync, iCloud
 | 2026-12-04 | Defer new browsers and sync until the Chromium tool is stable | Get the data-safety foundation right first |
 | 2026-12-05 | Support macOS only; defer Linux and Windows but keep their path/process tables in the code | The maintainer and users are on macOS; keeping the per-OS framework makes later support cheap |
 | 2026-12-05 | Rename `clean` to `dedupe` (`clean` kept as an alias) | Says what it does; "clean" sounded like it could clear other data |
-| 2026-12-05 | `scan` and `dedupe` default to every profile of every browser, with a confirmation before changing more than one | Most users want all their browsers tidied; auto-detecting only the first browser silently skipped the others |
-| 2026-12-05 | Keep `dedupe` (inside each browser) and `sync` (between browsers) as separate commands; `sync` = combine, `sync --from` = mirror | Different intents: "everything everywhere" vs "this browser is the source of truth, deletions included" |
+| 2026-12-05 | `scan` and `dedupe` default to every browser, with a confirmation before changing more than one profile. A browser with several profiles needs `--profile` (a name or `all`); the same rule will apply to `sync` | Auto-detecting only the first browser silently skipped the others; picking profiles is left to the user so work and personal profiles are never mixed by default, and both commands behave the same |
+| 2026-12-05 | Keep `dedupe` (inside each browser) and `sync` (between browsers) as separate commands; `sync` = combine, `sync --from` = mirror onto every other browser (no `--to`) | Different intents: "everything everywhere" vs "this browser is the source of truth, deletions included" |

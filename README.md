@@ -29,7 +29,7 @@ bookmark-organizer dedupe --auto           # remove duplicates, keeping the firs
 bookmark-organizer restore -b chrome -p Default   # put back the latest backup of one profile
 ```
 
-- **Every browser and profile by default.** `dedupe` and `scan` work on every profile of Brave, Chrome and Chromium they find, each on its own. Before changing more than one, `dedupe` lists them and asks to confirm. Narrow it with `--browser chrome` and/or `--profile "Profile 1"`, or pass a file path.
+- **Every browser by default, one profile each.** `dedupe` and `scan` work on Brave, Chrome and Chromium, each on its own. A browser with one profile is used as is. If a browser has several, the command stops and lists them: pick one with `--profile "Profile 1"`, or use them all with `--profile all`. Before changing more than one profile, `dedupe` lists them and asks to confirm. `--browser chrome` limits it to one browser; a file path uses just that file.
 - **`dedupe` doesn't sync browsers.** It removes duplicates inside each profile. Making browsers hold the same bookmarks is the job of `sync`, which is [planned](docs/features.md#4xx-cross-browser-sync).
 - **Quit the browsers first.** A running browser overwrites the file when it saves ([why](docs/why-close-the-browser.md)). If any browser being changed is open, `dedupe` stops before changing anything.
 - **Every `dedupe` and `restore` makes a timestamped backup first** (`Bookmarks.YYYYmmdd-HHMMSS.bak`, next to the browser's file).
