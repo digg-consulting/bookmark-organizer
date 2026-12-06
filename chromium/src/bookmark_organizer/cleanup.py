@@ -41,6 +41,7 @@ __all__ = [
     "prompt_keep_choice",
     "prompt_keep_folder",
     "remove_empty_folders",
+    "same_location",
 ]
 
 console = Console()
@@ -212,18 +213,65 @@ def _dispose_folder(
     if folder.children and ask:
         merge = _ask_merge_contents(folder, keep)
     if folder.children and merge:
+        sizes = {id(f): count_bookmarks(f) for f in _subfolders(folder)}
         try:
-            merge_folders(folder, keep)
+            nested = merge_folders(folder, keep)
         except ValueError as exc:
             console.print(f"[yellow]Skipped: {exc}[/yellow]")
             return
         remove_folder(folder)
         log.add("merge-folder", folder.name, location, f"{n} bookmark(s) merged into {keep.full_path}")
+        for sub, target, sub_location in nested:
+            log.add(
+                "merge-folder",
+                sub.name,
+                sub_location,
+                f"{sizes.get(id(sub), 0)} bookmark(s) merged into {target.full_path} "
+                f"(with '{folder.name}')",
+            )
     else:
         remove_folder(folder)
         detail = f"deleted with {n} bookmark(s)" if folder.children else "empty"
         log.add("remove-folder", folder.name, location, detail)
     deleted.append(folder)
+
+
+def _subfolders(folder: FolderNode) -> list[FolderNode]:
+    found: list[FolderNode] = []
+    stack = [c for c in folder.children if isinstance(c, FolderNode)]
+    while stack:
+        current = stack.pop()
+        found.append(current)
+        stack.extend(c for c in current.children if isinstance(c, FolderNode))
+    return found
+
+
+def _is_import_folder(folder: FolderNode) -> bool:
+    """Folders browsers create when importing bookmarks ("Imported", "Imported From Safari")."""
+    return folder.name.strip().lower().startswith("imported")
+
+
+def _location(folder: FolderNode) -> list[str]:
+    """The folder's path for matching: without its bookmark root or "Imported" folders."""
+    parts: list[str] = []
+    current: FolderNode | None = folder
+    while current is not None and current.parent is not None:
+        if current is folder or not _is_import_folder(current):
+            parts.append(current.name.strip().lower())
+        current = current.parent
+    return parts  # innermost first
+
+
+def same_location(a: FolderNode, b: FolderNode) -> bool:
+    """True if two same-name folders plausibly hold the same thing.
+
+    Ignoring bookmark roots and "Imported" folders, one folder's path must end with
+    the other's: ``Imported/Fitness/Health`` matches ``Fitness/Health`` and ``Health``,
+    but ``FA/Training`` and ``Investing/Trading/Training`` do not match.
+    """
+    la, lb = _location(a), _location(b)
+    shorter, longer = (la, lb) if len(la) <= len(lb) else (lb, la)
+    return longer[: len(shorter)] == shorter
 
 
 def _live_folders(group: DuplicateFolderGroup) -> list[FolderNode]:
@@ -262,7 +310,11 @@ def interactive_cleanup_folders(
 def auto_cleanup_folders(
     groups: list[DuplicateFolderGroup], log: ChangeLog | None = None
 ) -> tuple[list[FolderNode], list[FolderNode]]:
-    """Keep the first folder of each group and merge the others into it."""
+    """Merge each duplicate folder into the first earlier folder at the same location.
+
+    Folders that share a name but live in unrelated places (see :func:`same_location`)
+    are left alone; interactive mode lets the user merge those.
+    """
     log = log if log is not None else ChangeLog()
     kept: list[FolderNode] = []
     deleted: list[FolderNode] = []
@@ -270,10 +322,20 @@ def auto_cleanup_folders(
         items = _live_folders(group)
         if len(items) < 2:
             continue
-        keep = items[0]
-        kept.append(keep)
-        for item in items[1:]:
-            _dispose_folder(item, keep, log, deleted, ask=False)
+        keeps: list[FolderNode] = []
+        for item in items:
+            keep = next((k for k in keeps if same_location(item, k)), None)
+            if keep is None:
+                keeps.append(item)
+            else:
+                _dispose_folder(item, keep, log, deleted, ask=False)
+        kept.extend(keeps)
+        if len(keeps) > 1:
+            console.print(
+                f"[yellow]Kept separate (same name, different place): "
+                f"{', '.join(k.full_path for k in keeps)}. "
+                f"Run without --auto to merge them.[/yellow]"
+            )
     return kept, deleted
 
 

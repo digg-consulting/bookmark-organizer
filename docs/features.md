@@ -44,7 +44,7 @@ _Last updated: 2026-12-05._
 | ID | Feature | Status | Version | Notes |
 |---|---|---|---|---|
 | F-201 | Lossless round-trip of every JSON field (`id`, `guid`, `meta_info`, `sync_metadata`, …) | ✅ | 0.2.0 | |
-| F-202 | Chromium checksum recomputation + `scan` verification | ✅ | 0.2.0 | Needs confirmation on real files (T-003) |
+| F-202 | Chromium checksum recomputation + `scan` verification | ✅ | 0.2.0 | Confirmed on a real Chrome file (2026-12-05) |
 | F-203 | Refuse to write while the browser is running (`--allow-running` override) | ✅ | 0.2.0 | Best-effort process detection; see [why-close-the-browser.md](why-close-the-browser.md) |
 | F-204 | Atomic writes | ✅ | 0.2.0 | |
 | F-205 | Timestamped backups, on by default | ✅ | 0.2.0 | Replaced 0.1.0's optional `Bookmarks.bak` |

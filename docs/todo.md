@@ -4,21 +4,21 @@ Prioritized work list. Feature IDs (`F-…`) refer to [features.md](features.md)
 
 _Last updated: 2026-12-05._
 
-## Now: release v0.2.0 (finish stabilization)
+## Now: finish verifying v0.2.0
 
-Branch `stabilize-chromium`, plan [`chromium/plans/2026-12-04-stabilization.md`](../chromium/plans/2026-12-04-stabilization.md). Code tasks 1–5 are done; what's left is verification and release.
+v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chromium/plans/2026-12-04-stabilization.md)). Left: the checks that need a closed browser on a real Mac.
 
-- [ ] **T-001** Run the full check suite on the branch: `pytest`, `ruff`, `mypy`, `bash -n` on the three scripts (see [development.md](development.md#checks)).
+- [x] **T-001** Run the full check suite on the branch: `pytest`, `ruff`, `mypy`, `bash -n` on the three scripts (see [development.md](development.md#checks)).
 - [ ] **T-002** Run the install test locally on macOS (`uv run pytest tests/test_install.py`).
 - [ ] **T-003** Manual verification on a real **Brave** profile (browser closed):
   - [ ] `scan` prints **Checksum verified** (confirms the checksum algorithm, F-202)
   - [ ] `clean --dry-run` lists changes and writes nothing
   - [ ] `clean`, then start Brave: bookmarks load, IDs not renumbered, no duplicates come back via sync
   - [ ] `restore` brings back the previous file
-- [ ] **T-004** Repeat T-003 on **Chrome** (and Chromium if installed).
-- [ ] **T-005** Open the PR `stabilize-chromium` → `main`; CI green on Ubuntu and macOS.
-- [ ] **T-006** After merge: tag `v0.2.0`, compute the tarball SHA-256, publish release notes from [CHANGELOG.md](../CHANGELOG.md) including the SHA-256 and the **old install URL no longer works** notice.
-- [ ] **T-007** Update the version-pinned examples in the docs if the tag isn't `v0.2.0`.
+- [ ] **T-004** Repeat T-003 on **Chrome** (and Chromium if installed). Done 2026-12-05 on a copy of a real Chrome file: checksum verified, dry-run writes nothing, `clean --auto` loses no bookmarks, `restore` is byte-exact. Left: `clean` on the live profile, then start Chrome.
+- [x] **T-005** Open the PR `stabilize-chromium` → `main`; CI green on Ubuntu and macOS.
+- [x] **T-006** After merge: tag `v0.2.0`, compute the tarball SHA-256, publish release notes from [CHANGELOG.md](../CHANGELOG.md) including the SHA-256 and the **old install URL no longer works** notice.
+- [x] **T-007** Update the version-pinned examples in the docs if the tag isn't `v0.2.0`.
 
 ## Next: v0.2.x polish
 
