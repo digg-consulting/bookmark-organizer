@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: chromium
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,13 +21,12 @@ jobs:
       - uses: astral-sh/setup-uv@d269b9917d8e33f7165632f15cc38a13726f64b5
         with:
           enable-cache: true
-      - run: uv sync
-      - run: uv run pytest tests/ -v
+          cache-dependency-glob: chromium/uv.lock
+      - run: uv sync --frozen
+      - run: uv run pytest tests/ -v --deselect tests/test_install.py
       - run: uv run ruff check src/ tests/
       - run: uv run mypy src/ tests/
-      - run: bash -n install.sh
-      - run: bash -n uninstall.sh
-      - run: bash -n update.sh
+      - run: bash -n install.sh && bash -n uninstall.sh && bash -n update.sh
 
   install-test:
     runs-on: ${{ matrix.os }}
@@ -35,5 +38,6 @@ jobs:
       - uses: astral-sh/setup-uv@d269b9917d8e33f7165632f15cc38a13726f64b5
         with:
           enable-cache: true
-      - run: uv sync
+          cache-dependency-glob: chromium/uv.lock
+      - run: uv sync --frozen
       - run: uv run pytest tests/test_install.py -v

@@ -1,0 +1,40 @@
+[project]
+name = "bookmark-organizer"
+version = "0.2.0"
+description = "CLI utility to find and clean up duplicate bookmarks and folders in Brave, Chrome and Chromium"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "David Gadoury", email = "gadouryd@gmail.com" }]
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.9",
+    "rich>=13",
+]
+
+[project.scripts]
+bookmark-organizer = "bookmark_organizer.cli:app"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19.1",
+    "pytest>=8",
+    "ruff>=0.16.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.uv]
+package = true
