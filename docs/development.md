@@ -85,16 +85,12 @@ The installer pins users to `uv.lock`, so a dependency change only reaches users
 
 ## Release process
 
+Releasing is merging a pull request; no tag needs to be pushed by hand.
+
 1. Make sure `main` is green and [todo.md](todo.md) has nothing blocking for the release.
-2. Bump `version` in `chromium/pyproject.toml` and run `uv lock`.
-3. Move the `Unreleased` section in [CHANGELOG.md](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, and update the version-pinned examples in [install.md](install.md), [update.md](update.md) and the [user guide](user-guide.md).
-4. Merge, then tag and push:
+2. In a pull request: bump `version` in `chromium/pyproject.toml` and run `uv lock`; move the `Unreleased` section in [CHANGELOG.md](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`; update the version-pinned examples in [install.md](install.md), [update.md](update.md) and the [user guide](user-guide.md).
+3. Merge it. The **Release** workflow (`.github/workflows/release.yml`) runs on every push to `main`: when tag `vX.Y.Z` has no release yet, it creates the tag on the merged commit and publishes the release with the changelog section plus the source tarball's SHA-256. It fails, publishing nothing, if the changelog has no section for the version. Pushes that don't change the version do nothing.
+4. Installed copies offer the new version on their next run (the update check reads the latest release and its SHA-256).
+5. Install the release on a clean machine (or a temporary `HOME`) and run `scan` against a real profile.
 
-    ```bash
-    git tag -a vX.Y.Z -m "vX.Y.Z"
-    git push origin vX.Y.Z
-    ```
-
-5. The **Release** workflow (`.github/workflows/release.yml`) runs on the tag. It stops if the tag doesn't match `pyproject.toml` or the changelog has no section for the version; otherwise it publishes the GitHub release with that section plus the source tarball's SHA-256.
-6. Installed copies offer the new version on their next run (the update check reads the latest release and its SHA-256).
-7. Install the release on a clean machine (or a temporary `HOME`) and run `scan` against a real profile.
+Pushing a `vX.Y.Z` tag by hand still works (it must match `pyproject.toml`), and the workflow can be re-run from the Actions tab.

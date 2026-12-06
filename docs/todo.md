@@ -30,7 +30,8 @@ v0.2.0 is released (plan [`chromium/plans/2026-12-04-stabilization.md`](../chrom
 - [x] **T-107** One options table, in [user-guide.md](user-guide.md); `chromium/README.md` now just points to the root docs (2026-12-05).
 - [ ] **T-108** Add Edge / Vivaldi / Opera macOS paths and process names (F-110), with tests.
 - [x] **T-109** Rename `clean` to `dedupe`; every browser and profile by default with a confirmation and summary; `--yes` (F-214) (2026-12-05).
-- [ ] **T-111** Release v0.3.0: after merging, `git tag -a v0.3.0 -m v0.3.0 && git push origin v0.3.0`; the release workflow does the rest.
+- [ ] **T-111** Release v0.3.0: published automatically when the release-on-merge workflow reaches `main`. Then update once by hand from v0.2.0 and check `bookmark-organizer --version`.
+- [ ] **T-112** Turn on "Automatically delete head branches" in the GitHub repository settings, so merged branches are removed without anyone running a command.
 - [x] **T-110** Profiles in `sync`: same rule as `dedupe`, `--profile` needed when a browser has several (F-407) (2026-12-05).
 
 ## Later: v0.3+ multi-browser and sync

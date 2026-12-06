@@ -23,7 +23,7 @@ Feature IDs refer to [docs/features.md](docs/features.md).
 - Planned features: `sync` modes (combine, and mirror with `--from`), sorting, finding dead links (see `docs/features.md`).
 - **Update check:** every command checks GitHub for a newer release (2-second limit, silent on any error). At a terminal it asks `Update now?`; yes installs the release with its SHA-256 verified and re-runs the command. Elsewhere it prints the update command. Turn off with `--no-update-check` or `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1`.
 - `bookmark-organizer --version` (F-212).
-- Releases are published automatically when a `v*` tag is pushed: the workflow checks the tag matches the version, takes the notes from this changelog and adds the tarball's SHA-256.
+- Releases are published automatically: when a version bump reaches `main`, a workflow creates the `vX.Y.Z` tag and publishes the release with the notes from this changelog and the tarball's SHA-256.
 - User guide: "Choosing browsers and profiles".
 
 ## [0.2.0] - 2026-12-05

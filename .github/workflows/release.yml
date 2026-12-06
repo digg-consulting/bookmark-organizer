@@ -1,49 +1,94 @@
 name: Release
 
-# Push a tag like v0.3.0 to publish a GitHub release:
-#   git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
-# The tag must match chromium/pyproject.toml and CHANGELOG.md must have a
-# "## [0.3.0]" section. The release notes are that section plus the SHA-256 of
-# the source tarball, which the installer and the tool's update check verify.
+# Publishes a GitHub release for the version in chromium/pyproject.toml.
+#
+# Normal path: merge a change that bumps the version (and adds its
+# "## [X.Y.Z]" section to CHANGELOG.md) into main. This workflow sees that
+# tag vX.Y.Z doesn't exist yet, creates it on the merged commit, and publishes
+# the release. Pushes to main that don't change the version do nothing.
+#
+# Pushing a vX.Y.Z tag by hand also works; it must match pyproject.toml.
+#
+# The release notes are the changelog section plus the SHA-256 of the source
+# tarball, which the installer and the tool's update check verify.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+        with:
+          fetch-depth: 0
 
-      - name: Check the tag matches the package version
+      - name: Work out the version and whether it's already released
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' chromium/pyproject.toml | head -1)"
-          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+          tag="v${version}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match chromium/pyproject.toml version ${version}"
             exit 1
           fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; nothing to do."
+            echo "publish=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="[${version}]" 'index($0, "## " v) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
+          awk -v v="[${VERSION}]" 'index($0, "## " v) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
-            echo "::error::CHANGELOG.md has no '## [${version}]' section"
+            echo "::error::CHANGELOG.md has no '## [${VERSION}]' section"
             exit 1
           fi
 
-      - name: Add the source tarball's SHA-256
+      - name: Create the tag if it doesn't exist
+        if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/archive/${GITHUB_REF_NAME}.tar.gz" -o source.tar.gz
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} exists."
+          else
+            git tag "${TAG}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${TAG}"
+          fi
+
+      - name: Add the source tarball's SHA-256
+        if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 "https://github.com/${GITHUB_REPOSITORY}/archive/${TAG}.tar.gz" -o source.tar.gz
           sha="$(sha256sum source.tar.gz | cut -d' ' -f1)"
           printf '\n**Tarball SHA-256** (for `BOOKMARK_ORGANIZER_SHA256`): `%s`\n' "${sha}" >> notes.md
           cat notes.md
 
       - name: Publish the release
+        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file notes.md --verify-tag
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "${TAG}" --title "${TAG}" --notes-file notes.md --verify-tag

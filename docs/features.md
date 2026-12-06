@@ -99,7 +99,7 @@ _Last updated: 2026-12-05._
 | F-504 | Windows support: PowerShell installer, tested paths and process check | ⏸ | | Paths and `tasklist` check already in code |
 | F-507 | Linux support: tested paths, Flatpak/Snap locations and process names | ⏸ | | Paths and `pgrep` check already in code; CI runs unit tests on Ubuntu |
 | F-508 | Update check on every run; asks to update, verifies SHA-256, re-runs the command | ✅ | 0.3.0 | `--no-update-check` / `BOOKMARK_ORGANIZER_NO_UPDATE_CHECK=1` |
-| F-509 | Release workflow: push a `v*` tag, release published with changelog notes and SHA-256 | ✅ | 0.3.0 | `.github/workflows/release.yml` |
+| F-509 | Release workflow: a version bump merged to `main` creates the tag and publishes the release with changelog notes and SHA-256 | ✅ | 0.3.0 | `.github/workflows/release.yml`; a hand-pushed tag works too |
 | F-505 | Publish to PyPI (`uv tool install bookmark-organizer`) | 💡 | | |
 | F-506 | Homebrew formula | 💡 | | |
 | ❌ | LinkedIn extension | ❌ | | Moved out of this repo (branch `archive/linkedin-extension`) |
