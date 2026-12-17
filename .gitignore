@@ -3,3 +3,7 @@ Thumbs.db
 
 # Local copies of real browser bookmark files for manual testing
 .private/
+
+# Personal agent settings
+CLAUDE.local.md
+.claude/settings.local.json
