@@ -63,6 +63,20 @@ def test_merge_folders_is_recursive_and_case_insensitive() -> None:
     assert src.children == []
 
 
+def test_merge_folders_drops_duplicates_only_when_asked() -> None:
+    src, dst = FolderNode("A"), FolderNode("A")
+    sub_src, sub_dst = FolderNode("Sub", parent=src), FolderNode("Sub", parent=dst)
+    dup = BookmarkNode("Dup", "https://d.example", parent=sub_src)
+    new = BookmarkNode("New", "https://n.example", parent=sub_src)
+    have = BookmarkNode("Have", "https://d.example", parent=sub_dst)
+    sub_src.children, sub_dst.children = [dup, new], [have]
+    src.children, dst.children = [sub_src], [sub_dst]
+    dropped: list[tuple[BookmarkNode, FolderNode]] = []
+    merge_folders(src, dst, dropped=dropped)
+    assert sub_dst.children == [have, new]
+    assert dropped == [(dup, sub_dst)]
+
+
 def test_write_bookmarks_sets_valid_checksum_atomically(tmp_path: Path) -> None:
     data = make_bookmarks([url(4, "A", "https://a.com")])
     data["checksum"] = "stale"

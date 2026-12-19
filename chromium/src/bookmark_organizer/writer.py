@@ -12,6 +12,7 @@ from typing import Any
 
 from .checksum import compute_checksum
 from .models import BookmarkNode, FolderNode, is_ancestor
+from .normalizer import normalize_url
 
 __all__ = [
     "atomic_write_bytes",
@@ -50,12 +51,17 @@ def move_children(source: FolderNode, destination: FolderNode) -> None:
 
 
 def merge_folders(
-    source: FolderNode, destination: FolderNode
+    source: FolderNode,
+    destination: FolderNode,
+    *,
+    dropped: list[tuple[BookmarkNode, FolderNode]] | None = None,
 ) -> list[tuple[FolderNode, FolderNode, str]]:
     """Move ``source``'s contents into ``destination``, merging same-name subfolders.
 
-    Bookmarks are never dropped: duplicate links that end up side by side are
-    left for link deduplication to handle.
+    If ``dropped`` is given, a bookmark whose URL is already in the folder it would
+    move into is not moved; it is appended to ``dropped`` as
+    ``(bookmark, folder_that_already_has_it)`` and discarded with ``source``.
+    Without ``dropped``, every bookmark is moved.
 
     Returns the subfolders that were merged into an existing same-name subfolder
     (and so disappear) as ``(subfolder, merged_into, original_location)``, deepest
@@ -64,12 +70,21 @@ def merge_folders(
     _check_move(source, destination)
     nested: list[tuple[FolderNode, FolderNode, str]] = []
     existing = {c.name.lower(): c for c in destination.children if isinstance(c, FolderNode)}
+    urls = {
+        normalize_url(c.url) for c in destination.children if isinstance(c, BookmarkNode)
+    }
     for child in list(source.children):
         if isinstance(child, FolderNode) and child.name.lower() in existing:
             target = existing[child.name.lower()]
             nested.append((child, target, child.path))
-            nested.extend(merge_folders(child, target))
+            nested.extend(merge_folders(child, target, dropped=dropped))
             continue
+        if isinstance(child, BookmarkNode) and dropped is not None:
+            key = normalize_url(child.url)
+            if key and key in urls:
+                dropped.append((child, destination))
+                continue
+            urls.add(key)
         child.parent = destination
         destination.children.append(child)
         if isinstance(child, FolderNode):

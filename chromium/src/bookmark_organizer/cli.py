@@ -301,21 +301,43 @@ def _dedupe_one(
     trees = build_trees(data)
     log = ChangeLog()
 
-    if folders:
-        folder_groups = group_duplicate_folders(collect_folders(trees), match=folder_match.value)
-        if folder_groups:
-            console.print(f"[bold]Found {len(folder_groups)} duplicate folder group(s).[/bold]")
-            if interactive:
-                interactive_cleanup_folders(folder_groups, log)
-            else:
-                auto_cleanup_folders(folder_groups, log)
+    folder_groups = (
+        group_duplicate_folders(collect_folders(trees), match=folder_match.value) if folders else []
+    )
+    dup_links = []
+    if links:
+        dup_links = group_by_normalized_url(
+            collect_bookmarks(trees), ignore_fragment=ignore_fragment, loose=loose
+        )
+        n_links = sum(len(g.items) - 1 for g in dup_links)
+        console.print(
+            f"[bold]Found {len(folder_groups)} duplicate folder group(s) and "
+            f"{n_links} duplicate bookmark(s) in {len(dup_links)} group(s).[/bold]"
+        )
+        if folder_groups and dup_links:
+            console.print("Folders are handled first (step 1 of 2), then bookmarks (step 2 of 2).")
+    elif folder_groups:
+        console.print(f"[bold]Found {len(folder_groups)} duplicate folder group(s).[/bold]")
+
+    two_steps = bool(folder_groups and dup_links)
+    if folder_groups:
+        if two_steps:
+            console.print("\n[bold underline]Step 1 of 2: duplicate folders[/bold underline]")
+        if interactive:
+            interactive_cleanup_folders(folder_groups, log)
+        else:
+            auto_cleanup_folders(folder_groups, log)
 
     if links and not log.stopped:
         link_groups = group_by_normalized_url(
             collect_bookmarks(trees), ignore_fragment=ignore_fragment, loose=loose
         )
         if link_groups:
-            console.print(f"[bold]Found {len(link_groups)} duplicate link group(s).[/bold]")
+            step = "Step 2 of 2: " if two_steps else ""
+            console.print(
+                f"\n[bold underline]{step}duplicate bookmarks[/bold underline] "
+                f"({len(link_groups)} group(s))"
+            )
             if interactive:
                 interactive_cleanup_links(link_groups, log)
             else:
